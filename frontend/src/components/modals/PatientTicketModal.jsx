@@ -12,8 +12,8 @@ export function PatientTicketModal({ open, onClose, ticket }) {
       open={open}
       onClose={onClose}
       title="Detail Tiket Reservasi"
-      subtitle={`Tiket digital kunjungan poliklinik • ${ticket.bookingCode}`}
-      size="lg"
+      subtitle="Informasi lengkap tiket kunjungan poliklinik"
+      size="md"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -31,103 +31,83 @@ export function PatientTicketModal({ open, onClose, ticket }) {
       }
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-[#F4F7FB] p-4">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#F2F6FF] p-4">
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Kode Booking
+            </p>
+            <p className="text-lg font-extrabold text-[#0F3567]">{ticket.bookingCode}</p>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Kode Booking
-              </p>
-              <p className="text-lg font-extrabold text-[#103766]">{ticket.bookingCode}</p>
+              <Badge status={ticket.queueStatus || ticket.status} dot>
+                {ticket.queueStatus || ticket.status}
+              </Badge>
             </div>
-            <Badge status={ticket.status} dot>
-              {ticket.status}
-            </Badge>
           </div>
 
-          <div className="rounded-xl bg-[#103766] px-5 py-2.5 text-center text-white shadow-xs">
+          <div className="rounded-xl bg-[#0B2C5A] px-5 py-3 text-center text-white shadow-xs">
             <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
               Nomor Antrean
             </p>
-            <p className="text-xl font-extrabold text-amber-300">{ticket.queueNumber}</p>
+            <p className="mt-0.5 text-xl font-extrabold tracking-tight text-white">
+              {ticket.queueNumber}
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Nama Pasien &amp; No. RM
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">{ticket.patientName}</p>
-            <p className="text-xs font-bold text-[#103766]">No. RM: {ticket.mrn}</p>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-4 px-1 sm:grid-cols-2">
+          <div>
+            <p className="text-[11px] font-medium text-slate-400">Nama Pasien</p>
+            <p className="mt-0.5 text-sm font-bold text-[#0F3567]">{ticket.patientName}</p>
+            <p className="text-xs text-slate-500">No. RM: {ticket.mrn}</p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Nama Dokter
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">{ticket.doctorName}</p>
+          <div>
+            <p className="text-[11px] font-medium text-slate-400">Nama Dokter</p>
+            <p className="mt-0.5 text-sm font-bold text-[#0F3567]">{ticket.doctorName}</p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Layanan / Poliklinik
-            </p>
-            <p className="mt-1 text-sm font-semibold text-slate-800">{ticket.clinicName}</p>
+          <div>
+            <p className="text-[11px] font-medium text-slate-400">Layanan / Poliklinik</p>
+            <p className="mt-0.5 text-sm font-bold text-[#0F3567]">{ticket.clinicName}</p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Tanggal Kunjungan
-            </p>
-            <p className="mt-1 text-sm font-semibold text-slate-800">{formatDate(ticket.date)}</p>
+          <div>
+            <p className="text-[11px] font-medium text-slate-400">Tanggal Kunjungan</p>
+            <p className="mt-0.5 text-sm font-bold text-[#0F3567]">{formatDate(ticket.date)}</p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Jam Praktik
-            </p>
-            <p className="mt-1 text-sm font-semibold text-slate-800">
-              {ticket.sessionLabel} • {ticket.timeSlot}
+          <div>
+            <p className="text-[11px] font-medium text-slate-400">Jam Praktik</p>
+            <p className="mt-0.5 text-sm font-bold text-[#0F3567]">
+              {ticket.timeSlot || ticket.sessionLabel}
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Estimasi Biaya
+          <div>
+            <p className="text-[11px] font-medium text-slate-400">Status Reservasi</p>
+            <p className="mt-0.5 text-sm font-bold text-[#1D5FAD]">{ticket.status}</p>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-medium text-slate-400">Status Antrean</p>
+            <p className="mt-0.5 text-sm font-bold text-amber-700">
+              {ticket.queueStatus || 'Menunggu Dipanggil'}
             </p>
-            <p className="mt-1 text-sm font-extrabold text-[#103766]">
+          </div>
+
+          <div>
+            <p className="text-[11px] font-medium text-slate-400">Estimasi Biaya (Simulasi)</p>
+            <p className="mt-0.5 text-sm font-extrabold text-[#0F3567]">
               {formatCurrency(ticket.fee)}
             </p>
           </div>
-
-          <div className="rounded-xl border border-slate-200 p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Status Reservasi
-            </p>
-            <div className="mt-1.5">
-              <Badge status={ticket.status} dot>
-                {ticket.status}
-              </Badge>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Status Antrean
-            </p>
-            <div className="mt-1.5">
-              <Badge status={ticket.queueStatus} dot>
-                {ticket.queueStatus}
-              </Badge>
-            </div>
-          </div>
         </div>
 
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#DCE8FF] bg-[#F2F6FF] p-3.5 text-xs text-slate-600">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1D5FAD]" />
           <p className="leading-relaxed">
-            Mohon hadir dan lakukan verifikasi check-in di loket atau kiosk klinik minimal{' '}
-            <strong>15 menit sebelum jadwal pelayanan dimulai</strong>.
+            Harap tiba 15 menit sebelum jam praktik dimulai untuk proses verifikasi di meja
+            resepsionis.
           </p>
         </div>
       </div>

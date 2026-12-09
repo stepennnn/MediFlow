@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  ArrowRight,
+  Calendar,
   CalendarCheck,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Eye,
   EyeOff,
+  Headphones,
   History,
-  KeyRound,
-  MessageCircle,
+  Lock,
   Plus,
   RotateCcw,
+  Save,
   Search,
+  ShieldCheck,
   User,
   XCircle,
 } from 'lucide-react'
@@ -26,7 +31,7 @@ import { usePatientAuth } from '../context/usePatientAuth'
 import { patientPortalService } from '../services/patientPortalService'
 import { formatDate, getInitials } from '../utils/formatters'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 6
 
 const INITIAL_FALLBACK_PATIENT = {
   id: 'PAT-01',
@@ -213,598 +218,694 @@ export function PatientProfilePage() {
     setCurrentPage(1)
   }
 
+  const activeBreadcrumbLabel =
+    activeTab === 'password'
+      ? 'Ubah Kata Sandi'
+      : activeTab === 'riwayat'
+        ? 'Riwayat Reservasi'
+        : ''
+
   return (
-    <div className="w-full space-y-6 px-6 py-8 lg:px-10 xl:px-12">
-      <div>
-        <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-          <Link to="/dokter" className="hover:text-[#103766]">
-            Direktori Dokter
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <span className="font-extrabold text-[#103766]">Profil &amp; Pengaturan Akun</span>
-        </nav>
-        <h1 className="mt-2 text-3xl font-extrabold text-[#103766] sm:text-4xl">
-          Profil &amp; Pengaturan Akun Pasien
-        </h1>
-      </div>
+    <div className="w-full bg-[#F4F7FB] px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <nav className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+              <Link to="/dokter" className="hover:text-[#0F3567]">
+                Direktori Dokter
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              <span
+                className={
+                  activeBreadcrumbLabel ? 'text-slate-500' : 'font-bold text-[#0F3567]'
+                }
+              >
+                Profil &amp; Pengaturan Akun
+              </span>
+              {activeBreadcrumbLabel && (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="font-bold text-[#0F3567]">{activeBreadcrumbLabel}</span>
+                </>
+              )}
+            </nav>
+            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F3567] sm:text-3xl">
+              Profil &amp; Pengaturan Akun Pasien
+            </h1>
+            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+              {activeTab === 'riwayat'
+                ? 'Kelola informasi pribadi, keamanan akun, serta pantau seluruh riwayat kunjungan dan tiket antrean Anda.'
+                : 'Kelola identitas rekam medis, informasi kontak, dan keamanan akun MediFlow Anda.'}
+            </p>
+          </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <aside className="space-y-4 lg:col-span-4 xl:col-span-3">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#103766] text-lg font-extrabold text-amber-300">
-                {getInitials(activePatient.name)}
+          {activeTab === 'riwayat' ? (
+            <Link to="/reservasi">
+              <Button variant="primary" size="sm" icon={Plus} className="font-bold">
+                Buat Reservasi Baru
+              </Button>
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-[#0F3567] shadow-2xs">
+              <ShieldCheck className="h-4 w-4 text-[#1D5FAD]" />
+              Sinkronisasi SatuSehat Aktif
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <aside className="space-y-4 lg:col-span-4 xl:col-span-3">
+            <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-xs">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-[#0B2C5A] text-base font-extrabold text-white">
+                  {getInitials(activePatient.name)}
+                </div>
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#1D5FAD]">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Terverifikasi
+                  </span>
+                  <h2 className="mt-1 truncate text-sm font-extrabold text-[#0F3567]">
+                    {activePatient.name}
+                  </h2>
+                  <p className="truncate text-[11px] text-slate-500">{activePatient.email}</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <Badge variant="emerald" dot>
-                  Terverifikasi
-                </Badge>
-                <h2 className="mt-1.5 truncate text-base font-extrabold text-slate-900">
-                  {activePatient.name}
-                </h2>
-                <p className="text-xs font-bold text-[#103766]">
-                  No. Rekam Medis {activePatient.mrn}
-                </p>
+
+              <div className="mt-4 space-y-2 rounded-xl bg-[#F4F7FC] p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">No. Rekam Medis</span>
+                  <span className="font-extrabold text-[#0F3567]">{activePatient.mrn}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Kategori</span>
+                  <span className="rounded-md bg-[#EBF2FF] px-2 py-0.5 text-[11px] font-bold text-[#174985]">
+                    {activePatient.category}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-100 bg-[#F4F7FB] px-3.5 py-2.5 text-xs">
-              <span className="text-slate-500">Kategori Kepesertaan: </span>
-              <strong className="font-bold text-[#103766]">{activePatient.category}</strong>
-            </div>
-
-            <nav className="mt-5 space-y-1.5 border-t border-slate-100 pt-4">
-              <button
-                type="button"
-                onClick={() => handleTabChange('profil')}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition-all ${
-                  activeTab === 'profil'
-                    ? 'bg-[#103766] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <User className="h-4 w-4 shrink-0" />
-                <span>Informasi Pribadi</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleTabChange('password')}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition-all ${
-                  activeTab === 'password'
-                    ? 'bg-[#103766] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <KeyRound className="h-4 w-4 shrink-0" />
-                <span>Ubah Kata Sandi</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleTabChange('riwayat')}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition-all ${
-                  activeTab === 'riwayat'
-                    ? 'bg-[#103766] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <span className="inline-flex items-center gap-3">
-                  <History className="h-4 w-4 shrink-0" />
-                  Riwayat Reservasi
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
-                    activeTab === 'riwayat'
-                      ? 'bg-amber-400 text-[#103766]'
-                      : 'bg-blue-50 text-[#103766]'
+            <div className="rounded-2xl border border-slate-200/70 bg-white p-3 shadow-xs">
+              <nav className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('profil')}
+                  className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition-all ${
+                    activeTab === 'profil'
+                      ? 'bg-[#EBF2FF] text-[#0F3567]'
+                      : 'text-slate-600 hover:bg-[#F4F7FC] hover:text-[#0F3567]'
                   }`}
                 >
-                  {historySummary.activeCount}
-                </span>
-              </button>
-            </nav>
-          </div>
+                  <span className="inline-flex items-center gap-2.5">
+                    <User className="h-4 w-4 text-[#1D5FAD]" />
+                    Informasi Pribadi
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                </button>
 
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                <MessageCircle className="h-5 w-5" />
-              </div>
-              <div className="text-xs">
-                <p className="font-extrabold text-emerald-950">Butuh Bantuan Klinik?</p>
-                <p className="mt-0.5 text-emerald-800">
-                  Hubungi WhatsApp resmi MediFlow untuk perubahan jadwal mendadak.
-                </p>
-                <a
-                  href="https://wa.me/6281123456789"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 inline-block font-bold text-emerald-700 underline"
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('password')}
+                  className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition-all ${
+                    activeTab === 'password'
+                      ? 'bg-[#EBF2FF] text-[#0F3567]'
+                      : 'text-slate-600 hover:bg-[#F4F7FC] hover:text-[#0F3567]'
+                  }`}
                 >
-                  Chat WhatsApp Klinik
-                </a>
-              </div>
-            </div>
-          </div>
-        </aside>
+                  <span className="inline-flex items-center gap-2.5">
+                    <Lock className="h-4 w-4 text-[#1D5FAD]" />
+                    Ubah Kata Sandi
+                  </span>
+                  {activeTab === 'password' ? (
+                    <span className="h-2 w-2 rounded-full bg-[#1D5FAD]" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                  )}
+                </button>
 
-        <section className="lg:col-span-8 xl:col-span-9">
-          {activeTab === 'profil' && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-              <div className="border-b border-slate-100 pb-4">
-                <h2 className="text-xl font-extrabold text-[#103766]">Informasi Pribadi</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Perbarui data kontak dan alamat domisili Anda untuk kebutuhan reservasi.
-                </p>
-              </div>
-
-              {profileSuccess && (
-                <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800">
-                  {profileSuccess}
-                </div>
-              )}
-              {profileError && (
-                <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
-                  {profileError}
-                </div>
-              )}
-
-              <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      Nama Lengkap
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.name}
-                      onChange={(e) =>
-                        setProfileForm((prev) => ({ ...prev, name: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      value={profileForm.email}
-                      onChange={(e) =>
-                        setProfileForm((prev) => ({ ...prev, email: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      Nomor Telepon
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.phone}
-                      onChange={(e) =>
-                        setProfileForm((prev) => ({ ...prev, phone: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      Tanggal Lahir
-                    </label>
-                    <input
-                      type="date"
-                      value={profileForm.birthDate}
-                      onChange={(e) =>
-                        setProfileForm((prev) => ({ ...prev, birthDate: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      Jenis Kelamin
-                    </label>
-                    <select
-                      value={profileForm.gender}
-                      onChange={(e) =>
-                        setProfileForm((prev) => ({ ...prev, gender: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    >
-                      <option value="Laki-laki">Laki-laki</option>
-                      <option value="Perempuan">Perempuan</option>
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                      Alamat Lengkap
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={profileForm.address}
-                      onChange={(e) =>
-                        setProfileForm((prev) => ({ ...prev, address: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap justify-end gap-2.5 border-t border-slate-100 pt-4">
-                  <Button variant="secondary" onClick={handleCancelProfile} className="font-bold">
-                    Batalkan
-                  </Button>
-                  <Button type="submit" loading={profileSaving} className="font-bold">
-                    Simpan Perubahan
-                  </Button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {activeTab === 'password' && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-              <div className="border-b border-slate-100 pb-4">
-                <h2 className="text-xl font-extrabold text-[#103766]">Ubah Kata Sandi</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Pastikan kata sandi baru minimal 8 karakter dan mengandung angka.
-                </p>
-              </div>
-
-              {passwordSuccess && (
-                <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800">
-                  {passwordSuccess}
-                </div>
-              )}
-              {passwordError && (
-                <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
-                  {passwordError}
-                </div>
-              )}
-
-              <form onSubmit={handleSavePassword} className="mt-5 space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    Password Saat Ini
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showCurrentPassword ? 'text' : 'password'}
-                      value={passwordForm.currentPassword}
-                      onChange={(e) =>
-                        setPasswordForm((prev) => ({ ...prev, currentPassword: e.target.value }))
-                      }
-                      placeholder="Masukkan password saat ini"
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] py-2.5 pr-11 pl-3.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowCurrentPassword((prev) => !prev)}
-                      aria-label="Tampilkan atau sembunyikan password saat ini"
-                      className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600"
-                    >
-                      {showCurrentPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    Password Baru
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showNewPassword ? 'text' : 'password'}
-                      value={passwordForm.newPassword}
-                      onChange={(e) =>
-                        setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))
-                      }
-                      placeholder="Masukkan password baru"
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] py-2.5 pr-11 pl-3.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword((prev) => !prev)}
-                      aria-label="Tampilkan atau sembunyikan password baru"
-                      className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600"
-                    >
-                      {showNewPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="mt-2.5 space-y-1.5 rounded-xl border border-slate-100 bg-[#F4F7FB] p-3 text-xs">
-                    <p
-                      className={`flex items-center gap-2 font-bold ${
-                        hasMinLength ? 'text-emerald-700' : 'text-slate-500'
-                      }`}
-                    >
-                      {hasMinLength ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                      ) : (
-                        <XCircle className="h-3.5 w-3.5 text-slate-400" />
-                      )}
-                      Minimal 8 karakter
-                    </p>
-                    <p
-                      className={`flex items-center gap-2 font-bold ${
-                        hasNumber ? 'text-emerald-700' : 'text-slate-500'
-                      }`}
-                    >
-                      {hasNumber ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                      ) : (
-                        <XCircle className="h-3.5 w-3.5 text-slate-400" />
-                      )}
-                      Mengandung angka (0-9)
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    Konfirmasi Password Baru
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      value={passwordForm.confirmPassword}
-                      onChange={(e) =>
-                        setPasswordForm((prev) => ({ ...prev, confirmPassword: e.target.value }))
-                      }
-                      placeholder="Ulangi password baru"
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] py-2.5 pr-11 pl-3.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword((prev) => !prev)}
-                      aria-label="Tampilkan atau sembunyikan konfirmasi password baru"
-                      className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600"
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap justify-end gap-2.5 border-t border-slate-100 pt-4">
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
-                      setPasswordError('')
-                      setPasswordSuccess('')
-                    }}
-                    className="font-bold"
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('riwayat')}
+                  className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition-all ${
+                    activeTab === 'riwayat'
+                      ? 'bg-[#EBF2FF] text-[#0F3567]'
+                      : 'text-slate-600 hover:bg-[#F4F7FC] hover:text-[#0F3567]'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <History className="h-4 w-4 text-[#1D5FAD]" />
+                    Riwayat Reservasi
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                      activeTab === 'riwayat'
+                        ? 'bg-[#0B2C5A] text-white'
+                        : 'bg-[#EEF3FF] text-[#1D5FAD]'
+                    }`}
                   >
-                    Batalkan
-                  </Button>
-                  <Button type="submit" loading={passwordSaving} className="font-bold">
-                    Simpan Perubahan
-                  </Button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {activeTab === 'riwayat' && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-extrabold text-[#103766]">Riwayat Reservasi</h2>
-                  <p className="text-xs text-slate-500">
-                    Pantau seluruh tiket kunjungan Anda dari yang aktif hingga selesai.
-                  </p>
-                </div>
-                <Link to="/reservasi">
-                  <Button variant="primary" size="sm" icon={Plus} className="font-bold">
-                    Buat Reservasi Baru
-                  </Button>
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    TOTAL KUNJUNGAN
-                  </p>
-                  <p className="mt-1.5 text-2xl font-extrabold text-[#103766]">
                     {historySummary.total}
-                  </p>
+                  </span>
+                </button>
+              </nav>
+            </div>
+
+            <div className="rounded-2xl bg-[#EEF3FF]/80 p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#1D5FAD]">
+                  <Headphones className="h-4 w-4" />
                 </div>
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-xs">
-                  <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
-                    AKTIF / MENUNGGU
+                <div className="text-xs">
+                  <p className="font-extrabold text-[#0F3567]">Butuh Bantuan Jadwal?</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                    Hubungi resepsionis MediFlow jika ingin menjadwalkan ulang kunjungan Anda.
                   </p>
-                  <p className="mt-1.5 text-2xl font-extrabold text-amber-700">
-                    {historySummary.activeCount}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs">
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                    SELESAI
-                  </p>
-                  <p className="mt-1.5 text-2xl font-extrabold text-emerald-700">
-                    {historySummary.doneCount}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 shadow-xs">
-                  <p className="text-xs font-bold uppercase tracking-wider text-rose-800">
-                    DIBATALKAN
-                  </p>
-                  <p className="mt-1.5 text-2xl font-extrabold text-rose-700">
-                    {historySummary.canceledCount}
-                  </p>
+                  <a
+                    href="https://wa.me/6281123456789"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#1D5FAD] hover:text-[#0F3567]"
+                  >
+                    Chat WhatsApp Klinik
+                    <ArrowRight className="h-3 w-3" />
+                  </a>
                 </div>
               </div>
+            </div>
+          </aside>
 
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-12">
-                  <div className="relative md:col-span-4">
-                    <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => {
-                        setSearchQuery(e.target.value)
-                        setCurrentPage(1)
-                      }}
-                      placeholder="Cari kode booking, dokter, atau poli..."
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] py-2.5 pr-3 pl-10 text-sm text-slate-800 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
+          <section className="lg:col-span-8 xl:col-span-9">
+            {activeTab === 'profil' && (
+              <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-xs sm:p-7">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-extrabold text-[#0F3567]">Informasi Pribadi</h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Pastikan data diri Anda sesuai dengan kartu identitas (KTP) dan kepesertaan
+                      JKN.
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[#F4F7FC] px-3 py-1 text-[11px] font-semibold text-slate-500">
+                    Terakhir diperbarui: 12 Mei 2025
+                  </span>
+                </div>
+
+                {profileSuccess && (
+                  <div className="mt-4 rounded-xl border border-[#D6E4FF] bg-[#EEF3FF] px-4 py-3 text-xs font-bold text-[#0F3567]">
+                    {profileSuccess}
+                  </div>
+                )}
+                {profileError && (
+                  <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+                    {profileError}
+                  </div>
+                )}
+
+                <form onSubmit={handleSaveProfile} className="mt-6 space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+                        Nama Lengkap
+                      </label>
+                      <input
+                        type="text"
+                        value={profileForm.name}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({ ...prev, name: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-4 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Email</label>
+                      <input
+                        type="email"
+                        value={profileForm.email}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({ ...prev, email: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-4 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+                        Nomor Telepon
+                      </label>
+                      <input
+                        type="text"
+                        value={profileForm.phone}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({ ...prev, phone: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-4 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+                        Tanggal Lahir
+                      </label>
+                      <input
+                        type="date"
+                        value={profileForm.birthDate}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({ ...prev, birthDate: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-4 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+                        Jenis Kelamin
+                      </label>
+                      <select
+                        value={profileForm.gender}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({ ...prev, gender: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-4 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      >
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+                        Alamat Lengkap
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={profileForm.address}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({ ...prev, address: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-4 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                    </div>
                   </div>
 
-                  <div className="md:col-span-3">
-                    <input
-                      type="date"
-                      value={dateFilter}
-                      onChange={(e) => {
-                        setDateFilter(e.target.value)
-                        setCurrentPage(1)
-                      }}
-                      aria-label="Filter tanggal kunjungan"
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] px-3 py-2.5 text-sm text-slate-800 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    />
+                  <div className="flex flex-wrap justify-end gap-2.5 pt-3">
+                    <Button variant="softBlue" onClick={handleCancelProfile} className="font-bold">
+                      Batalkan
+                    </Button>
+                    <Button type="submit" icon={Save} loading={profileSaving} className="font-bold">
+                      Simpan Perubahan
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {activeTab === 'password' && (
+              <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-xs sm:p-7">
+                <div>
+                  <h2 className="inline-flex items-center gap-2 text-lg font-extrabold text-[#0F3567]">
+                    <ShieldCheck className="h-5 w-5 text-[#1D5FAD]" />
+                    Ubah Kata Sandi
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                    Pastikan akun MediFlow Anda tetap aman dengan menggunakan kata sandi yang kuat
+                    dan tidak digunakan pada layanan lain.
+                  </p>
+                </div>
+
+                {passwordSuccess && (
+                  <div className="mt-4 rounded-xl border border-[#D6E4FF] bg-[#EEF3FF] px-4 py-3 text-xs font-bold text-[#0F3567]">
+                    {passwordSuccess}
+                  </div>
+                )}
+                {passwordError && (
+                  <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+                    {passwordError}
+                  </div>
+                )}
+
+                <form onSubmit={handleSavePassword} className="mt-6 space-y-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+                      Password Saat Ini
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showCurrentPassword ? 'text' : 'password'}
+                        value={passwordForm.currentPassword}
+                        onChange={(e) =>
+                          setPasswordForm((prev) => ({ ...prev, currentPassword: e.target.value }))
+                        }
+                        placeholder="Masukkan kata sandi saat ini"
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] py-2.5 pr-11 pl-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPassword((prev) => !prev)}
+                        aria-label="Tampilkan atau sembunyikan password saat ini"
+                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600"
+                      >
+                        {showCurrentPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="md:col-span-3">
-                    <select
-                      value={statusFilter}
-                      onChange={(e) => {
-                        setStatusFilter(e.target.value)
-                        setCurrentPage(1)
-                      }}
-                      aria-label="Filter status reservasi"
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] px-3 py-2.5 text-sm font-bold text-slate-800 focus:border-[#103766] focus:bg-white focus:outline-none"
-                    >
-                      <option value="Semua Status">Semua Status</option>
-                      <option value="Menunggu">Menunggu</option>
-                      <option value="Dikonfirmasi">Dikonfirmasi</option>
-                      <option value="Selesai">Selesai</option>
-                      <option value="Dibatalkan">Dibatalkan</option>
-                    </select>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+                      Password Baru
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        value={passwordForm.newPassword}
+                        onChange={(e) =>
+                          setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))
+                        }
+                        placeholder="Masukkan kata sandi baru"
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] py-2.5 pr-11 pl-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        aria-label="Tampilkan atau sembunyikan password baru"
+                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600"
+                      >
+                        {showNewPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="mt-3 rounded-xl bg-[#F4F7FC] p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Ketentuan Keamanan
+                      </p>
+                      <div className="mt-2 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                        <p
+                          className={`inline-flex items-center gap-2 font-medium ${
+                            hasMinLength ? 'text-[#0F3567]' : 'text-slate-500'
+                          }`}
+                        >
+                          <CheckCircle2
+                            className={`h-4 w-4 ${
+                              hasMinLength ? 'text-[#1D5FAD]' : 'text-slate-300'
+                            }`}
+                          />
+                          Minimal 8 karakter
+                        </p>
+                        <p
+                          className={`inline-flex items-center gap-2 font-medium ${
+                            hasNumber ? 'text-[#0F3567]' : 'text-slate-500'
+                          }`}
+                        >
+                          <CheckCircle2
+                            className={`h-4 w-4 ${hasNumber ? 'text-[#1D5FAD]' : 'text-slate-300'}`}
+                          />
+                          Kombinasi huruf &amp; angka
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="md:col-span-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+                      Konfirmasi Password Baru
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        value={passwordForm.confirmPassword}
+                        onChange={(e) =>
+                          setPasswordForm((prev) => ({ ...prev, confirmPassword: e.target.value }))
+                        }
+                        placeholder="Ulangi kata sandi baru"
+                        className="w-full rounded-xl border border-transparent bg-[#F1F5FA] py-2.5 pr-11 pl-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label="Tampilkan atau sembunyikan konfirmasi password baru"
+                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap justify-end gap-2.5 pt-3">
                     <Button
-                      variant="secondary"
-                      size="md"
+                      variant="softBlue"
+                      onClick={() => {
+                        setPasswordForm({
+                          currentPassword: '',
+                          newPassword: '',
+                          confirmPassword: '',
+                        })
+                        setPasswordError('')
+                        setPasswordSuccess('')
+                      }}
+                      className="font-bold"
+                    >
+                      Batalkan
+                    </Button>
+                    <Button type="submit" loading={passwordSaving} className="font-bold">
+                      Simpan Perubahan
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {activeTab === 'riwayat' && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-xs">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#1D5FAD]">
+                      <Calendar className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Total Kunjungan
+                      </p>
+                      <p className="text-xl font-extrabold text-[#0F3567]">
+                        {historySummary.total}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-xs">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#1D5FAD]">
+                      <Clock className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Aktif / Menunggu
+                      </p>
+                      <p className="text-xl font-extrabold text-[#1D5FAD]">
+                        {historySummary.activeCount}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-xs">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#0F3567]">
+                      <CheckCircle2 className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Selesai
+                      </p>
+                      <p className="text-xl font-extrabold text-[#0F3567]">
+                        {historySummary.doneCount}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-xs">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#DC2626]">
+                      <XCircle className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Dibatalkan
+                      </p>
+                      <p className="text-xl font-extrabold text-[#DC2626]">
+                        {historySummary.canceledCount}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-xs">
+                  <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-extrabold text-[#0F3567]">
+                        Riwayat Reservasi Saya
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Daftar lengkap reservasi poliklinik, nomor antrean, dan status layanan Anda.
+                      </p>
+                    </div>
+                    <Button
+                      variant="softBlue"
+                      size="sm"
                       icon={RotateCcw}
                       onClick={resetHistoryFilters}
-                      title="Reset Filter"
-                      className="w-full font-bold"
+                      className="font-bold"
                     >
                       Reset Filter
                     </Button>
                   </div>
-                </div>
 
-                {historyError && <ErrorBanner message={historyError} />}
-
-                {historyLoading ? (
-                  <LoadingState message="Memuat riwayat reservasi..." rows={4} />
-                ) : filteredReservations.length === 0 ? (
-                  <EmptyState
-                    icon={CalendarCheck}
-                    title="Riwayat reservasi tidak ditemukan"
-                    description="Tidak ada kunjungan yang sesuai dengan filter pencarian atau tanggal."
-                    actionLabel="Reset Filter"
-                    onAction={resetHistoryFilters}
-                  />
-                ) : (
-                  <>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[680px] text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
-                            <th className="pb-3 pr-3">Kode</th>
-                            <th className="pb-3 pr-3">Poliklinik &amp; Dokter</th>
-                            <th className="pb-3 pr-3">Tanggal &amp; Sesi</th>
-                            <th className="pb-3 pr-3">Antrean</th>
-                            <th className="pb-3 pr-3">Status</th>
-                            <th className="pb-3 text-right">Aksi</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {paginatedReservations.map((item) => (
-                            <tr key={item.id} className="hover:bg-slate-50/80">
-                              <td className="py-3.5 pr-3 font-extrabold text-[#103766]">
-                                {item.bookingCode}
-                              </td>
-                              <td className="py-3.5 pr-3">
-                                <p className="font-bold text-slate-900">{item.clinicName}</p>
-                                <p className="text-xs text-slate-500">{item.doctorName}</p>
-                              </td>
-                              <td className="py-3.5 pr-3 text-xs text-slate-600">
-                                <p className="font-bold text-slate-800">{formatDate(item.date)}</p>
-                                <p>{item.sessionLabel}</p>
-                              </td>
-                              <td className="py-3.5 pr-3">
-                                <span className="inline-flex rounded-lg bg-[#103766]/10 px-2.5 py-1 text-xs font-extrabold text-[#103766]">
-                                  {item.queueNumber}
-                                </span>
-                              </td>
-                              <td className="py-3.5 pr-3">
-                                <Badge status={item.status} dot>
-                                  {item.status}
-                                </Badge>
-                              </td>
-                              <td className="py-3.5 text-right">
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  icon={Eye}
-                                  onClick={() => setSelectedTicket(item)}
-                                  className="font-bold"
-                                >
-                                  Lihat Tiket
-                                </Button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                  <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-12">
+                    <div className="relative md:col-span-6">
+                      <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value)
+                          setCurrentPage(1)
+                        }}
+                        placeholder="Cari kode reservasi (#MF-...), dokter, atau poli..."
+                        className="w-full rounded-xl border border-transparent bg-[#F4F7FC] py-2.5 pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
                     </div>
 
-                    <Pagination
-                      currentPage={currentPage}
-                      totalItems={filteredReservations.length}
-                      pageSize={PAGE_SIZE}
-                      onPageChange={setCurrentPage}
-                      itemLabel="riwayat"
-                    />
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-      </div>
+                    <div className="md:col-span-3">
+                      <input
+                        type="date"
+                        value={dateFilter}
+                        onChange={(e) => {
+                          setDateFilter(e.target.value)
+                          setCurrentPage(1)
+                        }}
+                        aria-label="Filter tanggal kunjungan"
+                        className="w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      />
+                    </div>
 
-      <PatientTicketModal
-        open={Boolean(selectedTicket)}
-        onClose={() => setSelectedTicket(null)}
-        ticket={selectedTicket}
-      />
+                    <div className="md:col-span-3">
+                      <select
+                        value={statusFilter}
+                        onChange={(e) => {
+                          setStatusFilter(e.target.value)
+                          setCurrentPage(1)
+                        }}
+                        aria-label="Filter status reservasi"
+                        className="w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3 py-2.5 text-sm font-semibold text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      >
+                        <option value="Semua Status">Semua Status</option>
+                        <option value="Menunggu">Menunggu</option>
+                        <option value="Dikonfirmasi">Dikonfirmasi</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Dibatalkan">Dibatalkan</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {historyError && <ErrorBanner message={historyError} />}
+
+                  {historyLoading ? (
+                    <LoadingState message="Memuat riwayat reservasi..." rows={4} />
+                  ) : filteredReservations.length === 0 ? (
+                    <EmptyState
+                      icon={CalendarCheck}
+                      title="Riwayat reservasi tidak ditemukan"
+                      description="Tidak ada kunjungan yang sesuai dengan filter pencarian atau tanggal."
+                      actionLabel="Reset Filter"
+                      onAction={resetHistoryFilters}
+                    />
+                  ) : (
+                    <>
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[760px] text-left text-sm">
+                          <thead>
+                            <tr className="bg-[#F4F7FC] text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                              <th className="rounded-l-xl px-3.5 py-3">Kode</th>
+                              <th className="px-3.5 py-3">Tanggal Kunjungan</th>
+                              <th className="px-3.5 py-3">Dokter &amp; Poliklinik</th>
+                              <th className="px-3.5 py-3">Antrean</th>
+                              <th className="px-3.5 py-3">Jam Praktik</th>
+                              <th className="px-3.5 py-3">Status</th>
+                              <th className="rounded-r-xl px-3.5 py-3 text-right">Aksi</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {paginatedReservations.map((item) => (
+                              <tr key={item.id} className="hover:bg-slate-50/70">
+                                <td className="px-3.5 py-3.5 text-xs font-extrabold text-[#0F3567]">
+                                  {item.bookingCode}
+                                </td>
+                                <td className="px-3.5 py-3.5 text-xs font-semibold text-slate-700">
+                                  {formatDate(item.date)}
+                                </td>
+                                <td className="px-3.5 py-3.5">
+                                  <p className="text-xs font-bold text-[#0F3567]">
+                                    {item.doctorName}
+                                  </p>
+                                  <p className="text-[11px] text-slate-500">{item.clinicName}</p>
+                                </td>
+                                <td className="px-3.5 py-3.5">
+                                  <span className="inline-flex rounded-lg bg-[#EEF3FF] px-2.5 py-1 text-xs font-extrabold text-[#0F3567]">
+                                    {item.queueNumber}
+                                  </span>
+                                </td>
+                                <td className="px-3.5 py-3.5 text-xs text-slate-600">
+                                  {item.timeSlot || item.sessionLabel}
+                                </td>
+                                <td className="px-3.5 py-3.5">
+                                  <Badge status={item.status} dot>
+                                    {item.status}
+                                  </Badge>
+                                </td>
+                                <td className="px-3.5 py-3.5 text-right">
+                                  <Button
+                                    variant="softBlue"
+                                    size="sm"
+                                    onClick={() => setSelectedTicket(item)}
+                                    className="font-bold"
+                                  >
+                                    Lihat Tiket
+                                  </Button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <Pagination
+                        currentPage={currentPage}
+                        totalItems={filteredReservations.length}
+                        pageSize={PAGE_SIZE}
+                        onPageChange={setCurrentPage}
+                        itemLabel="riwayat reservasi"
+                      />
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <PatientTicketModal
+          open={Boolean(selectedTicket)}
+          onClose={() => setSelectedTicket(null)}
+          ticket={selectedTicket}
+        />
+      </div>
     </div>
   )
 }

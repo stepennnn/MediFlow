@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Zap } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import loginPatientImg from '../assets/patient/login/login pasien.jpeg'
 import { Button } from '../components/common/Button'
 import { usePatientAuth } from '../context/usePatientAuth'
 
@@ -19,7 +20,9 @@ export function PatientLoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(
-    registeredSuccess ? 'Pendaftaran akun berhasil! Silakan masuk menggunakan email dan kata sandi Anda.' : ''
+    registeredSuccess
+      ? 'Pendaftaran akun berhasil! Silakan masuk menggunakan email dan kata sandi Anda.'
+      : ''
   )
 
   if (isPatientAuthenticated) {
@@ -48,74 +51,63 @@ export function PatientLoginPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-140px)] w-full items-center px-6 py-10 lg:px-10 xl:px-12">
-      <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+    <div className="flex min-h-[calc(100vh-140px)] w-full items-center bg-gradient-to-b from-[#EDF3FC] via-[#F4F7FB] to-[#EEF3FB] px-5 py-12 sm:px-8">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="space-y-6 lg:col-span-6">
           <div>
-            <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-extrabold text-[#103766]">
-              PORTAL PASIEN MEDIFLOW
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#EBF2FF] px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0F3567]">
+              <span className="h-2 w-2 rounded-full bg-amber-400" />
+              Portal Mandiri Pasien
             </span>
-            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#103766] sm:text-4xl">
+            <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#0F3567] sm:text-4xl">
               Selamat Datang Kembali di MediFlow
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Masuk untuk membuat reservasi poliklinik, memantau status nomor antrean secara
-              langsung, serta mengelola data rekam medis pribadi Anda.
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-600">
+              Temukan dokter, pilih layanan, dan jadwalkan kunjungan klinik Anda dengan lebih mudah.
+              Pantau nomor antrean tanpa harus terus menunggu di ruang klinik.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-            <svg
-              viewBox="0 0 420 180"
-              className="h-44 w-full rounded-xl bg-gradient-to-br from-[#F4F7FB] to-blue-50"
-              aria-hidden="true"
-            >
-              <rect x="24" y="24" width="372" height="132" rx="16" fill="#FFFFFF" stroke="#E2E8F0" />
-              <rect x="44" y="42" width="120" height="96" rx="12" fill="#103766" />
-              <circle cx="104" cy="76" r="18" fill="#F59E0B" />
-              <path d="M74 122 C74 103 134 103 134 122" fill="#93C5FD" />
-              <rect x="184" y="46" width="188" height="14" rx="7" fill="#103766" opacity="0.9" />
-              <rect x="184" y="70" width="144" height="10" rx="5" fill="#94A3B8" opacity="0.55" />
-              <rect x="184" y="94" width="84" height="28" rx="8" fill="#DBEAFE" />
-              <text x="200" y="112" fill="#103766" fontSize="11" fontWeight="700">
-                Meja Admisi
-              </text>
-              <rect x="278" y="94" width="94" height="28" rx="8" fill="#FEF3C7" />
-              <text x="292" y="112" fill="#92400E" fontSize="11" fontWeight="700">
-                Check-in Cepat
-              </text>
-            </svg>
-            <p className="mt-3 text-xs font-medium text-slate-500">
-              Layanan resepsionis digital terhubung langsung ke jadwal dokter dan loket poliklinik.
-            </p>
-          </div>
-
-          <div className="flex items-start gap-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/75 p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-              <ShieldCheck className="h-5 w-5" />
+          <div className="rounded-3xl bg-[#EEF3FF]/70 p-4">
+            <div className="overflow-hidden rounded-2xl bg-white">
+              <img
+                src={loginPatientImg}
+                alt="Ilustrasi resepsionis dan pendaftaran pasien MediFlow"
+                className="h-auto w-full object-cover object-center"
+              />
             </div>
-            <div>
-              <h2 className="text-sm font-extrabold text-emerald-950">
-                Akses Aman &amp; Terenkripsi
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-emerald-800">
-                Informasi akun dan riwayat kunjungan Anda dilindungi enkripsi standar layanan
-                kesehatan.
-              </p>
+
+            <div className="relative z-10 mx-2 -mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3.5 shadow-md sm:mx-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F3567] text-white">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-xs font-extrabold text-[#0F3567]">
+                    Akses Aman &amp; Terenkripsi
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Data rekam medis dan antrean klinik Anda terlindungi
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FDE68A] px-2.5 py-1 text-[10px] font-bold text-[#78350F]">
+                <Zap className="h-3 w-3" />
+                Real-Time
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-6">
-          <div className="w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-md">
-            <div className="h-1.5 w-full bg-[#103766]" />
-            <div className="p-6 sm:p-8 lg:p-10">
+        <div className="lg:col-span-6 lg:pl-8">
+          <div className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-lg shadow-slate-900/5">
+            <div className="p-7 sm:p-8">
               <div className="mb-6">
-                <h2 className="text-xl font-extrabold text-[#103766] sm:text-2xl">
+                <h2 className="text-xl font-extrabold text-[#0F3567] sm:text-2xl">
                   Masuk ke Portal Pasien
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Gunakan email yang terdaftar pada akun pasien MediFlow Anda.
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Silakan masukkan kredensial akun MediFlow Anda untuk melanjutkan.
                 </p>
               </div>
 
@@ -129,7 +121,7 @@ export function PatientLoginPage() {
               )}
 
               {notice && (
-                <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-[#103766]">
+                <div className="mb-4 rounded-xl border border-[#D6E4FF] bg-[#EEF3FF] px-3.5 py-2.5 text-xs font-semibold text-[#0F3567]">
                   {notice}
                 </div>
               )}
@@ -138,9 +130,9 @@ export function PatientLoginPage() {
                 <div>
                   <label
                     htmlFor="patient-email"
-                    className="mb-1.5 block text-xs font-bold text-slate-700"
+                    className="mb-1.5 block text-xs font-bold text-[#0F3567]"
                   >
-                    Email Pasien
+                    Email
                   </label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -149,32 +141,19 @@ export function PatientLoginPage() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Masukkan alamat email terdaftar"
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] py-2.5 pr-4 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#103766] focus:bg-white focus:ring-2 focus:ring-[#103766]/15 focus:outline-none"
+                      placeholder="nama@email.com"
+                      className="w-full rounded-xl border border-transparent bg-[#F1F5FA] py-2.5 pr-4 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:ring-2 focus:ring-[#0F3567]/15 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <label
-                      htmlFor="patient-password"
-                      className="text-xs font-bold text-slate-700"
-                    >
-                      Password
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setNotice(
-                          'Tautan pemulihan kata sandi dapat diminta melalui WhatsApp Bantuan +62 811-2345-6789.'
-                        )
-                      }
-                      className="text-xs font-bold text-blue-600 hover:text-blue-700"
-                    >
-                      Lupa kata sandi?
-                    </button>
-                  </div>
+                  <label
+                    htmlFor="patient-password"
+                    className="mb-1.5 block text-xs font-bold text-[#0F3567]"
+                  >
+                    Password
+                  </label>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -182,8 +161,8 @@ export function PatientLoginPage() {
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Masukkan password"
-                      className="w-full rounded-xl border border-slate-200 bg-[#F4F7FB] py-2.5 pr-11 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#103766] focus:bg-white focus:ring-2 focus:ring-[#103766]/15 focus:outline-none"
+                      placeholder="Masukkan kata sandi"
+                      className="w-full rounded-xl border border-transparent bg-[#F1F5FA] py-2.5 pr-11 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:ring-2 focus:ring-[#0F3567]/15 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -197,28 +176,45 @@ export function PatientLoginPage() {
                 </div>
 
                 <div className="flex items-center justify-between pt-0.5">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
                     <input
                       type="checkbox"
                       checked={remember}
                       onChange={(e) => setRemember(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-[#103766] focus:ring-[#103766]"
+                      className="h-4 w-4 rounded border-slate-300 text-[#0F3567] focus:ring-[#0F3567]"
                     />
                     Ingat saya
                   </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNotice(
+                        'Tautan pemulihan kata sandi dapat diminta melalui WhatsApp Bantuan +62 811-2345-6789.'
+                      )
+                    }
+                    className="text-xs font-bold text-[#1D5FAD] hover:text-[#0F3567]"
+                  >
+                    Lupa kata sandi?
+                  </button>
                 </div>
 
-                <Button type="submit" size="lg" loading={loading} className="w-full font-bold">
+                <Button
+                  type="submit"
+                  size="lg"
+                  loading={loading}
+                  iconRight={ArrowRight}
+                  className="mt-1 w-full font-bold"
+                >
                   Masuk
                 </Button>
               </form>
+            </div>
 
-              <p className="mt-6 text-center text-xs font-medium text-slate-600">
-                Belum memiliki akun pasien?{' '}
-                <Link to="/register" className="font-extrabold text-[#103766] hover:underline">
-                  Daftar Sekarang
-                </Link>
-              </p>
+            <div className="border-t border-slate-100 bg-[#F4F7FC] px-6 py-4 text-center text-xs text-slate-600">
+              Belum punya akun?{' '}
+              <Link to="/register" className="font-extrabold text-[#0F3567] hover:underline">
+                Daftar Sekarang
+              </Link>
             </div>
           </div>
         </div>

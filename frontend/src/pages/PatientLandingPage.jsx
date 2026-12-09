@@ -1,53 +1,62 @@
 import { useEffect } from 'react'
 import {
+  Activity,
   ArrowRight,
   Baby,
   Bell,
   CalendarCheck,
+  CheckCircle2,
   Clock,
   FlaskConical,
-  HeartPulse,
   MapPin,
   MessageCircle,
   PhoneCall,
+  QrCode,
   RefreshCw,
   Search,
-  ShieldCheck,
   Smile,
   Stethoscope,
   Ticket,
 } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import landingHeroImg from '../assets/patient/landing/landing page section-1.png'
+import landingClinicImg from '../assets/patient/landing/landing page section-2.png'
+import landingStepsImg from '../assets/patient/landing/landing page section-3.png'
+import landingWaitingRoomImg from '../assets/patient/landing/landing page section-4.png'
 import { Button } from '../components/common/Button'
 
 const LANDING_CLINICS = [
   {
     id: 'POLI-UMUM',
     name: 'Poli Umum',
-    desc: 'Pemeriksaan kesehatan umum, konsultasi keluhan akut, dan surat sehat.',
+    desc: 'Pemeriksaan fisik dasar, konsultasi keluhan rutin, dan rujukan spesifik.',
     icon: Stethoscope,
-    quotaLabel: 'Kuota Harian 40 Pasien',
+    iconBox: 'bg-[#EBF2FF] text-[#1D5FAD]',
+    hours: 'Buka 08:00 - 21:00',
   },
   {
     id: 'POLI-GIGI',
     name: 'Poli Gigi',
-    desc: 'Perawatan gigi, pembersihan karang, tambal gigi, dan konsultasi ortodonti.',
+    desc: 'Perawatan gigi estetik, penambalan, scaling karang gigi, dan bedah mulut minor.',
     icon: Smile,
-    quotaLabel: 'Kuota Harian 20 Pasien',
+    iconBox: 'bg-[#EBF2FF] text-[#1D5FAD]',
+    hours: 'Buka 09:00 - 18:00',
   },
   {
     id: 'POLI-ANAK',
     name: 'Poli Anak',
-    desc: 'Tumbuh kembang anak, imunisasi dasar & lanjutan, serta konsultasi pediatri.',
+    desc: 'Pemantauan tumbuh kembang, imunisasi berkala, dan penanganan pediatrik terpadu.',
     icon: Baby,
-    quotaLabel: 'Kuota Harian 25 Pasien',
+    iconBox: 'bg-[#FDE68A] text-[#78350F]',
+    hours: 'Buka 08:30 - 16:30',
   },
   {
     id: 'POLI-PD',
     name: 'Poli Penyakit Dalam',
-    desc: 'Konsultasi spesialis penyakit kronis, metabolik, hipertensi, dan kontrol rutin.',
-    icon: HeartPulse,
-    quotaLabel: 'Kuota Harian 20 Pasien',
+    desc: 'Diagnosis komprehensif organ dalam, metabolik, hipertensi, dan manajemen diabetes.',
+    icon: Activity,
+    iconBox: 'bg-[#EBF2FF] text-[#1D5FAD]',
+    hours: 'Buka 10:00 - 20:00',
   },
 ]
 
@@ -55,40 +64,40 @@ const SELF_SERVICE_STEPS = [
   {
     number: '1',
     title: 'Pilih Poliklinik & Jadwal Praktik',
-    desc: 'Tentukan layanan poliklinik, dokter spesialis pilihan, dan sesi waktu kunjungan yang tersedia.',
+    desc: 'Telusuri dokter spesialis yang bertugas hari ini atau pesan slot kedatangan hingga 7 hari ke depan secara transparan.',
   },
   {
     number: '2',
     title: 'Dapatkan E-Tiket & Estimasi Jam Dilayani',
-    desc: 'Sistem langsung menerbitkan kode booking digital beserta perkiraan nomor antrean Anda.',
+    desc: 'Sistem otomatis mengalokasikan nomor antrean unik beserta barcode check-in dan perkiraan waktu giliran konsultasi dokter.',
   },
   {
     number: '3',
     title: 'Datang Tepat Waktu & Langsung Masuk Ruang Periksa',
-    desc: 'Pindai QR Code di kiosk check-in klinik 15 menit sebelum giliran tanpa antre panjang.',
+    desc: 'Cukup pindai kode QR di loket mandiri kedatangan. Anda akan langsung diarahkan menuju ruang konsultasi dokter tanpa antre ulang.',
   },
 ]
 
 const TRANSPARENCY_FEATURES = [
   {
     title: 'Estimasi Waktu Dinamis',
-    desc: 'Perhitungan otomatis menyesuaikan kecepatan pelayanan dokter di poli terkait.',
+    desc: 'Kalkulasi durasi disesuaikan otomatis dengan rerata durasi diagnosa dokter pada sesi berjalan.',
     icon: Clock,
   },
   {
     title: 'Peringatan WhatsApp & SMS',
-    desc: 'Notifikasi pengingat dikirim saat nomor antrean mendekati giliran Anda.',
+    desc: 'Notifikasi otomatis terkirim saat antrean Anda tersisa 3 pasien di depan.',
     icon: Bell,
   },
   {
     title: 'Pembaruan Tanpa Refresh',
-    desc: 'Status panggilan antrean diperbarui secara real-time di portal pasien.',
+    desc: 'Data terhubung lewat websocket klinik sehingga nomor panggilan berganti seketika.',
     icon: RefreshCw,
   },
   {
     title: 'Cek Cepat Berbasis Kode',
-    desc: 'Cukup masukkan kode booking seperti #MF-992014 tanpa perlu login.',
-    icon: Search,
+    desc: 'Cukup ketikkan 6 karakter kode tiket Anda tanpa perlu login ke sistem.',
+    icon: QrCode,
   },
 ]
 
@@ -106,12 +115,12 @@ export function PatientLandingPage() {
   }, [hash])
 
   return (
-    <div className="bg-[#F4F7FB]">
-      <section className="flex min-h-[calc(100vh-65px)] w-full items-center bg-[#103766]">
-        <div className="grid w-full grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-12 lg:px-10 xl:px-12">
+    <div className="bg-white">
+      <section className="w-full bg-gradient-to-br from-[#0B2C5A] via-[#0F3567] to-[#092347] text-white">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-12 lg:py-20">
           <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-extrabold tracking-wide text-white">
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-blue-100">
+              <span className="h-2 w-2 rounded-full bg-[#FDE047]" />
               SISTEM ANTREAN CERDAS &amp; TERINTEGRASI
             </span>
 
@@ -119,19 +128,17 @@ export function PatientLandingPage() {
               Antrean Lebih Mudah, Pelayanan Lebih Teratur.
             </h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-200">
-              Pesan jadwal konsultasi dokter poliklinik dari rumah, dapatkan nomor antrean
-              digital secara instan, dan pantau panggilan poli secara real-time tanpa menunggu
-              lama di ruang tunggu klinik.
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-blue-100/85 sm:text-base">
+              Nikmati kemudahan reservasi tiket poliklinik dan pantau nomor antrean langsung secara
+              real-time dari ponsel Anda. Tanpa cemas menunggu berjam-jam di ruang tunggu klinik.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to="/reservasi">
                 <Button
-                  variant="gold"
                   size="lg"
                   icon={CalendarCheck}
-                  className="bg-amber-400 font-extrabold text-[#091e3a] hover:bg-amber-300"
+                  className="bg-[#FDE047] font-extrabold text-[#0B2C5A] hover:bg-[#FACC15]"
                 >
                   Buat Reservasi Sekarang
                 </Button>
@@ -140,234 +147,177 @@ export function PatientLandingPage() {
                 <Button
                   variant="ghost"
                   size="lg"
-                  icon={Search}
-                  className="border border-white/25 bg-white/10 font-bold text-white hover:bg-white/20"
+                  icon={Ticket}
+                  className="border border-white/20 bg-white/10 font-bold text-white hover:bg-white/20"
                 >
                   Cek Nomor Antrean
                 </Button>
               </Link>
             </div>
 
-            <div className="mt-10 grid max-w-lg grid-cols-2 gap-6 border-t border-white/15 pt-6">
+            <div className="mt-10 flex flex-wrap items-center gap-8 border-t border-white/10 pt-6">
               <div>
-                <p className="text-3xl font-extrabold text-amber-400">98.4%</p>
-                <p className="mt-0.5 text-xs font-bold text-slate-300">Ketepatan Jadwal</p>
+                <p className="text-2xl font-extrabold text-[#FDE047] sm:text-3xl">98.4%</p>
+                <p className="mt-0.5 text-xs font-medium text-blue-200">Ketepatan Jadwal</p>
               </div>
+              <div className="h-9 w-px bg-white/15" />
               <div>
-                <p className="text-3xl font-extrabold text-white">&lt; 15 Mnt</p>
-                <p className="mt-0.5 text-xs font-bold text-slate-300">Rata-rata Waktu Tunggu</p>
+                <p className="text-2xl font-extrabold text-white sm:text-3xl">&lt; 15 Mnt</p>
+                <p className="mt-0.5 text-xs font-medium text-blue-200">Rata-rata Waktu Tunggu</p>
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-white/15 bg-white p-6 shadow-xl lg:p-8">
-              <div className="rounded-2xl bg-gradient-to-br from-[#103766] to-[#0c2b52] p-6 text-white shadow-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-blue-200">
-                      Antrean Digital Aktif
-                    </p>
-                    <p className="mt-1 text-xl font-extrabold">Poli Penyakit Dalam</p>
-                  </div>
-                  <span className="rounded-full bg-amber-400 px-3.5 py-1 text-xs font-extrabold text-slate-950">
-                    Live Update
-                  </span>
-                </div>
-
-                <div className="mt-6 grid grid-cols-3 gap-3 rounded-xl bg-white/10 p-4 text-center">
-                  <div>
-                    <p className="text-xs font-semibold text-blue-200">Dipanggil</p>
-                    <p className="mt-1 text-2xl font-extrabold text-amber-300">A-012</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-blue-200">Giliran Anda</p>
-                    <p className="mt-1 text-2xl font-extrabold text-white">A-014</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-blue-200">Estimasi</p>
-                    <p className="mt-1 text-2xl font-extrabold text-emerald-300">12 Mnt</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-[#F4F7FB] p-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#103766]/10 text-[#103766]">
-                    <Stethoscope className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">Dokter Terjadwal</p>
-                    <p className="text-xs text-slate-500">Kuota terpantau langsung</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-[#F4F7FB] p-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">Check-In Kiosk</p>
-                    <p className="text-xs text-slate-500">Pindai QR tanpa antre</p>
-                  </div>
-                </div>
+            <div className="mx-auto max-w-lg rounded-3xl border border-white/10 bg-white/8 p-3.5 shadow-2xl backdrop-blur-xs">
+              <div className="overflow-hidden rounded-2xl bg-white">
+                <img
+                  src={landingHeroImg}
+                  alt="Ilustrasi konsultasi dokter dan pasien MediFlow"
+                  className="h-auto w-full object-cover"
+                />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="layanan" className="w-full px-6 py-16 lg:px-10 xl:px-12">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600">
-              Pilihan Poliklinik
-            </span>
-            <h2 className="mt-1.5 text-2xl font-extrabold text-[#103766] sm:text-3xl">
-              Temukan Layanan Kesehatan yang Anda Butuhkan
-            </h2>
-          </div>
-          <Link
-            to="/dokter"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#103766] hover:text-blue-700"
-          >
-            Lihat Direktori Dokter
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-gradient-to-br from-[#103766] to-[#0c2b52] p-6 text-white shadow-sm lg:col-span-4">
-            <div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400 text-[#103766]">
-                <Stethoscope className="h-6 w-6" />
-              </div>
-              <p className="mt-5 text-3xl font-extrabold text-amber-300">18+ Dokter Spesialis</p>
-              <p className="mt-1 text-sm font-bold text-white">
-                Tersertifikasi &amp; Siap Melayani
-              </p>
-              <p className="mt-3 text-xs leading-relaxed text-blue-100">
-                Didukung tenaga medis berpengalaman dan fasilitas pemeriksaan modern untuk
-                pelayanan rawat jalan yang nyaman.
-              </p>
-            </div>
-            <Link to="/dokter" className="mt-6 block">
-              <Button variant="gold" size="sm" className="w-full font-extrabold">
-                Cari Dokter &amp; Jadwal
-              </Button>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8">
-            {LANDING_CLINICS.map((clinic) => {
-              const Icon = clinic.icon
-              return (
-                <button
-                  key={clinic.id}
-                  type="button"
-                  onClick={() => navigate(`/reservasi?poli=${clinic.id}`)}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#103766]/40 hover:shadow-md"
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F4F7FB] text-[#103766] transition-colors group-hover:bg-[#103766] group-hover:text-white">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#103766]">
-                        {clinic.quotaLabel}
-                      </span>
-                    </div>
-                    <h3 className="mt-4 text-lg font-bold text-[#103766]">{clinic.name}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{clinic.desc}</p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-blue-600 group-hover:text-[#103766]">
-                    Reservasi Poli Ini
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => navigate('/reservasi')}
-          className="mt-5 flex w-full flex-col items-start justify-between gap-4 rounded-2xl border border-blue-200 bg-white p-5 text-left shadow-xs transition-all hover:border-[#103766]/40 sm:flex-row sm:items-center"
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#103766]">
-              <FlaskConical className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-extrabold text-[#103766]">
-                  Laboratorium &amp; Diagnostik Cepat
-                </h3>
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                  Tersedia Walk-in
-                </span>
-              </div>
-              <p className="mt-1 text-sm text-slate-600">
-                Pemeriksaan darah lengkap, urin, kolesterol, dan penunjang medis dengan hasil cepat.
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-[#103766]">
-            Buat Reservasi
-            <ArrowRight className="h-4 w-4" />
-          </span>
-        </button>
-      </section>
-
-      <section className="w-full bg-gradient-to-br from-[#103766] via-[#0c2b52] to-[#091e3a] py-16 text-white">
-        <div className="grid w-full grid-cols-1 items-center gap-10 px-6 lg:grid-cols-12 lg:px-10 xl:px-12">
+      <section id="layanan" className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <div className="mx-auto max-w-sm rounded-[2rem] border-4 border-white/20 bg-[#091e3a] p-5 shadow-2xl">
-              <div className="mx-auto mb-4 h-1.5 w-16 rounded-full bg-white/20" />
-              <div className="rounded-2xl bg-white p-5 text-slate-900">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-[#103766]">MEDIFLOW E-TIKET</span>
-                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                    Terkonfirmasi
-                  </span>
-                </div>
-                <p className="mt-4 text-center text-xs font-bold text-slate-500">Nomor Antrean</p>
-                <p className="text-center text-4xl font-extrabold text-[#103766]">A-014</p>
-                <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-xs">
-                  <div className="flex justify-between">
-                    <span className="font-medium text-slate-500">Poliklinik</span>
-                    <span className="font-bold text-slate-800">Penyakit Dalam</span>
+            <div className="rounded-3xl bg-[#F4F7FC] p-4 sm:p-5">
+              <div className="overflow-hidden rounded-2xl bg-white shadow-2xs">
+                <img
+                  src={landingClinicImg}
+                  alt="Ilustrasi klinik dan resepsionis MediFlow"
+                  className="h-auto w-full object-cover"
+                />
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-xs">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEF3FF] text-[#0F3567]">
+                    <CheckCircle2 className="h-5 w-5" />
                   </div>
-                  <div className="flex justify-between">
-                    <span className="font-medium text-slate-500">Estimasi</span>
-                    <span className="font-bold text-emerald-700">09:30 WIB</span>
+                  <div>
+                    <p className="text-sm font-extrabold text-[#0F3567]">18+ Dokter Spesialis</p>
+                    <p className="text-[11px] text-slate-500">Tersertifikasi &amp; Siap Melayani</p>
                   </div>
                 </div>
+                <span className="rounded-full bg-[#EBF2FF] px-2.5 py-1 text-[10px] font-bold text-[#1D5FAD]">
+                  Aktif Hari Ini
+                </span>
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1D5FAD]">
+              Pilihan Poliklinik
+            </span>
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F3567] sm:text-3xl">
+              Temukan Layanan Kesehatan yang Anda Butuhkan
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500 sm:text-sm">
+              MediFlow menghadirkan unit poliklinik terpadu dengan antrean kuota terukur. Pilih
+              poliklinik yang sesuai dan amankan slot waktu pemeriksaan Anda.
+            </p>
+
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {LANDING_CLINICS.map((clinic) => {
+                const Icon = clinic.icon
+                return (
+                  <button
+                    key={clinic.id}
+                    type="button"
+                    onClick={() => navigate(`/reservasi?poli=${clinic.id}`)}
+                    className="group flex flex-col justify-between rounded-2xl bg-[#F4F7FC] p-5 text-left transition-all hover:-translate-y-0.5 hover:bg-[#EEF3FF]"
+                  >
+                    <div>
+                      <div
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl ${clinic.iconBox}`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="mt-3.5 text-base font-extrabold text-[#0F3567]">
+                        {clinic.name}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-500">{clinic.desc}</p>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between pt-2">
+                      <span className="text-[11px] font-bold text-[#1D5FAD]">{clinic.hours}</span>
+                      <ArrowRight className="h-4 w-4 text-[#1D5FAD] transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('/reservasi')}
+              className="mt-4 flex w-full flex-col items-start justify-between gap-4 rounded-2xl bg-[#F4F7FC] p-5 text-left transition-colors hover:bg-[#EEF3FF] sm:flex-row sm:items-center"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF2FF] text-[#1D5FAD]">
+                  <FlaskConical className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#0F3567]">
+                    Laboratorium &amp; Diagnostik Cepat
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Pemeriksaan darah lengkap, tes urin, dan rapid panel dengan hasil digital siap
+                    unduh dalam 45 menit.
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-lg bg-[#0B2C5A] px-3.5 py-2 text-xs font-bold text-white">
+                Tersedia Walk-in
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="w-full bg-gradient-to-br from-[#0B2C5A] via-[#0F3567] to-[#092347] py-16 text-white lg:py-20">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <div className="mx-auto max-w-md rounded-3xl border border-white/15 bg-white/8 p-3.5 shadow-2xl">
+              <div className="overflow-hidden rounded-2xl">
+                <img
+                  src={landingStepsImg}
+                  alt="Ilustrasi e-tiket antrean digital MediFlow"
+                  className="h-auto w-full object-cover"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-200">
               Alur Pasien Mandiri
             </span>
-            <h2 className="mt-2 text-2xl font-extrabold text-white sm:text-3xl">
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               Reservasi Kapan Saja, Tanpa Antre Panjang
             </h2>
+            <p className="mt-2 text-xs leading-relaxed text-blue-100/80 sm:text-sm">
+              Proses pendaftaran dirancang seringkas mungkin. Cukup 3 langkah dari genggaman ponsel
+              Anda sebelum melangkah menuju klinik.
+            </p>
 
-            <div className="mt-6 space-y-4">
+            <div className="mt-6 space-y-3.5">
               {SELF_SERVICE_STEPS.map((step) => (
                 <div
                   key={step.number}
-                  className="flex items-start gap-4 rounded-2xl border border-white/15 bg-white/8 p-4"
+                  className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/8 p-4"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-sm font-extrabold text-[#091e3a]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FDE047] text-xs font-extrabold text-[#0B2C5A]">
                     {step.number}
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-white">{step.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-blue-100">{step.desc}</p>
+                    <h3 className="text-sm font-bold text-white">{step.title}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-blue-100/80">{step.desc}</p>
                   </div>
                 </div>
               ))}
@@ -375,7 +325,11 @@ export function PatientLandingPage() {
 
             <div className="mt-7">
               <Link to="/register">
-                <Button variant="gold" size="lg" className="font-extrabold">
+                <Button
+                  size="lg"
+                  iconRight={ArrowRight}
+                  className="bg-[#FDE047] font-extrabold text-[#0B2C5A] hover:bg-[#FACC15]"
+                >
                   Daftar Sebagai Pasien Baru
                 </Button>
               </Link>
@@ -384,29 +338,31 @@ export function PatientLandingPage() {
         </div>
       </section>
 
-      <section className="w-full px-6 py-16 lg:px-10 xl:px-12">
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600">
+          <div className="lg:col-span-6">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1D5FAD]">
               Transparansi Operasional
             </span>
-            <h2 className="mt-1.5 text-2xl font-extrabold text-[#103766] sm:text-3xl">
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F3567] sm:text-3xl">
               Pantau Antrean dengan Lebih Praktis
             </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500 sm:text-sm">
+              Tinggalkan ruang tunggu yang sesak. Melalui pelacak antrean daring MediFlow, Anda
+              dapat memantau pergerakan giliran secara langsung dari kafe terdekat atau dalam
+              perjalanan.
+            </p>
 
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               {TRANSPARENCY_FEATURES.map((feat) => {
                 const Icon = feat.icon
                 return (
-                  <div
-                    key={feat.title}
-                    className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
-                  >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#103766]">
-                      <Icon className="h-5 w-5" />
+                  <div key={feat.title} className="rounded-2xl bg-[#F4F7FC] p-4">
+                    <div className="flex items-center gap-2 text-[#0F3567]">
+                      <Icon className="h-4 w-4 text-[#1D5FAD]" />
+                      <h3 className="text-xs font-extrabold">{feat.title}</h3>
                     </div>
-                    <h3 className="mt-3 text-base font-bold text-[#103766]">{feat.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{feat.desc}</p>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{feat.desc}</p>
                   </div>
                 )
               })}
@@ -414,102 +370,104 @@ export function PatientLandingPage() {
 
             <div className="mt-6">
               <Link to="/antrean">
-                <Button variant="primary" size="lg" icon={Ticket} className="font-bold">
+                <Button variant="primary" size="md" icon={Search} className="font-bold">
                   Buka Pelacak Antrean Publik
                 </Button>
               </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-md">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#103766]">
-                  Preview Layar Panggilan Poli
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                  Real-time
-                </span>
+          <div className="lg:col-span-6">
+            <div className="rounded-3xl bg-[#F4F7FC] p-5">
+              <div className="rounded-2xl bg-[#0B2C5A] p-5 text-white shadow-md">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
+                  <span className="text-blue-200">Layar Panggilan Poli</span>
+                  <span className="inline-flex items-center gap-1.5 text-[#FDE047]">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#FDE047]" />
+                    LIVE DISPLAY
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-white/10 p-4 text-center">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                      Poli Umum 01
+                    </p>
+                    <p className="mt-1 text-3xl font-extrabold text-[#FDE047]">A-024</p>
+                    <p className="mt-1 text-[10px] text-blue-200">Sedang Diperiksa</p>
+                  </div>
+                  <div className="rounded-xl bg-white/10 p-4 text-center">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                      Poli Gigi 02
+                    </p>
+                    <p className="mt-1 text-3xl font-extrabold text-white">B-011</p>
+                    <p className="mt-1 text-[10px] text-blue-200">Memasuki Ruangan</p>
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-4 space-y-3">
-                <div className="flex items-center justify-between rounded-2xl bg-[#103766] px-5 py-4 text-white">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-blue-200">
-                      POLI UMUM 01
-                    </p>
-                    <p className="text-xs text-blue-100">Ruang 101 • dr. Hendra Wijaya</p>
-                  </div>
-                  <span className="text-2xl font-extrabold text-amber-300">A-024</span>
-                </div>
-
-                <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-[#F4F7FB] px-5 py-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      POLI GIGI 02
-                    </p>
-                    <p className="text-xs text-slate-600">Ruang 104 • drg. Nadia Larasati</p>
-                  </div>
-                  <span className="text-2xl font-extrabold text-[#103766]">B-011</span>
-                </div>
+              <div className="mt-4 overflow-hidden rounded-2xl bg-white shadow-xs">
+                <img
+                  src={landingWaitingRoomImg}
+                  alt="Ilustrasi ruang tunggu dan layar panggilan poliklinik MediFlow"
+                  className="h-auto w-full object-cover"
+                />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="w-full px-6 pb-14 lg:px-10 xl:px-12">
-        <div className="overflow-hidden rounded-2xl bg-gradient-to-r from-[#103766] via-[#0c2b52] to-[#174985] p-8 text-white shadow-lg sm:p-10">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <h2 className="text-2xl font-extrabold sm:text-3xl">
-                Mulai Reservasi Klinik Anda Hari Ini
-              </h2>
-              <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-blue-100">
-                Daftarkan akun pasien Anda atau hubungi layanan bantuan WhatsApp klinik untuk
-                konsultasi jadwal poliklinik.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link to="/register">
-                  <Button variant="gold" size="lg" className="font-extrabold">
-                    Daftar Sekarang
-                  </Button>
-                </Link>
-                <a
-                  href="https://wa.me/6281123456789"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <Button variant="secondary" size="lg" icon={MessageCircle} className="font-bold">
-                    Hubungi WhatsApp Helpdesk
-                  </Button>
-                </a>
-              </div>
+      <section className="w-full bg-[#0B2C5A] py-14">
+        <div className="mx-auto max-w-5xl px-5 sm:px-8">
+          <div className="rounded-3xl bg-[#072044] px-6 py-12 text-center text-white shadow-xl sm:px-12">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDE047] text-[#0B2C5A]">
+              <CalendarCheck className="h-6 w-6" />
             </div>
 
-            <div className="space-y-3 rounded-2xl border border-white/15 bg-white/10 p-5 text-xs lg:col-span-5">
-              <div className="flex items-center gap-3">
-                <PhoneCall className="h-4 w-4 shrink-0 text-amber-300" />
-                <div>
-                  <p className="font-bold text-white">Emergency 24 Jam</p>
-                  <p className="text-blue-100">Hotline Gawat Darurat: 1500-119</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Clock className="h-4 w-4 shrink-0 text-amber-300" />
-                <div>
-                  <p className="font-bold text-white">Jam Operasional Poliklinik</p>
-                  <p className="text-blue-100">Setiap Hari: 07:30 - 22:00 WIB</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <MapPin className="h-4 w-4 shrink-0 text-amber-300" />
-                <div>
-                  <p className="font-bold text-white">Lokasi Klinik</p>
-                  <p className="text-blue-100">Gedung Pusat Kesehatan MediFlow, Lt. 1–3</p>
-                </div>
-              </div>
+            <h2 className="mt-5 text-2xl font-extrabold tracking-tight sm:text-4xl">
+              Mulai Reservasi Klinik Anda Hari Ini
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-xs leading-relaxed text-blue-100/80 sm:text-sm">
+              Rasakan pengalaman pelayanan kesehatan modern tanpa kelelahan mengantre fisik. Amankan
+              tiket antrean dokter Anda sekarang juga.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Link to="/register">
+                <Button
+                  size="lg"
+                  icon={CheckCircle2}
+                  className="bg-[#FDE047] font-extrabold text-[#0B2C5A] hover:bg-[#FACC15]"
+                >
+                  Daftar Sekarang
+                </Button>
+              </Link>
+              <a href="https://wa.me/6281123456789" target="_blank" rel="noreferrer">
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  icon={MessageCircle}
+                  className="border border-white/15 bg-white/10 font-bold text-white hover:bg-white/20"
+                >
+                  Hubungi WhatsApp Helpdesk
+                </Button>
+              </a>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-blue-200/80">
+              <span className="inline-flex items-center gap-1.5">
+                <PhoneCall className="h-3.5 w-3.5 text-[#FDE047]" />
+                Emergency 24 Jam: 1500-119
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5 text-[#FDE047]" />
+                Senin - Minggu: 07:00 - 22:00 WIB
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-[#FDE047]" />
+                Pusat Kesehatan MediFlow Tower A
+              </span>
             </div>
           </div>
         </div>
