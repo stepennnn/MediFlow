@@ -1,26 +1,33 @@
 const VARIANT_CLASSES = {
-  navy: 'bg-[#103766]/10 text-[#103766] border-[#103766]/20',
-  blue: 'bg-blue-50 text-blue-700 border-blue-200',
-  gold: 'bg-amber-50 text-amber-800 border-amber-200',
-  emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  red: 'bg-rose-50 text-rose-700 border-rose-200',
-  slate: 'bg-slate-100 text-slate-700 border-slate-200',
+  navy: 'bg-[#0F3567] text-white border-[#0F3567]',
+  softBlue: 'bg-[#EBF2FF] text-[#174985] border-[#D6E4FF]',
+  blue: 'bg-[#EBF2FF] text-[#174985] border-[#D6E4FF]',
+  gold: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
+  emerald: 'bg-[#EBF2FF] text-[#174985] border-[#D6E4FF]',
+  red: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+  slate: 'bg-slate-100 text-slate-600 border-slate-200',
 }
 
 const STATUS_VARIANT_MAP = {
-  Aktif: 'emerald',
-  Tersedia: 'emerald',
-  Selesai: 'emerald',
-  Terkonfirmasi: 'blue',
-  'Check-In': 'blue',
-  'Sedang Diperiksa': 'blue',
-  'Sedang Dipanggil': 'gold',
+  Aktif: 'softBlue',
+  Tersedia: 'softBlue',
+  Selesai: 'softBlue',
+  Terkonfirmasi: 'softBlue',
+  'Check-In': 'softBlue',
+  'Sudah Check-in': 'softBlue',
+  'Sedang Diperiksa': 'softBlue',
+  'Sedang Dipanggil': 'softBlue',
+  Dipanggil: 'softBlue',
+  Dilayani: 'softBlue',
   Menunggu: 'gold',
   'Hampir Penuh': 'gold',
   Cuti: 'gold',
+  Tertunda: 'gold',
   Dilewati: 'slate',
-  Nonaktif: 'slate',
+  Libur: 'slate',
   Tutup: 'slate',
+  Nonaktif: 'red',
+  'Non-Aktif': 'red',
   Penuh: 'red',
   Dibatalkan: 'red',
 }
@@ -30,17 +37,15 @@ export function Badge({ children, variant, status, dot = false, className = '' }
   const palette = VARIANT_CLASSES[resolvedVariant] || VARIANT_CLASSES.slate
 
   const dotColor =
-    resolvedVariant === 'emerald'
-      ? 'bg-emerald-500'
-      : resolvedVariant === 'gold'
-        ? 'bg-amber-500'
-        : resolvedVariant === 'blue'
-          ? 'bg-blue-600'
-          : resolvedVariant === 'red'
-            ? 'bg-rose-500'
-            : resolvedVariant === 'navy'
-              ? 'bg-[#103766]'
-              : 'bg-slate-400'
+    resolvedVariant === 'gold'
+      ? 'bg-amber-500'
+      : resolvedVariant === 'red'
+        ? 'bg-rose-500'
+        : resolvedVariant === 'navy'
+          ? 'bg-white'
+          : resolvedVariant === 'slate'
+            ? 'bg-slate-400'
+            : 'bg-[#2563EB]'
 
   return (
     <span

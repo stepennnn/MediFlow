@@ -1,21 +1,33 @@
 import { useState } from 'react'
-import { UploadCloud, User } from 'lucide-react'
-import { getInitials } from '../../utils/formatters'
+import { UploadCloud } from 'lucide-react'
 import { Button } from '../common/Button'
 import { Modal } from '../common/Modal'
 
-const DAYS_OF_WEEK = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
+const DAYS_OF_WEEK = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const STATUS_OPTIONS = ['Aktif', 'Cuti', 'Nonaktif']
 
+function parseHours(hoursStr) {
+  const parts = String(hoursStr || '08:30 - 11:30')
+    .replaceAll('WIB', '')
+    .split('-')
+    .map((part) => part.trim())
+  return {
+    start: parts[0] || '08:30',
+    end: parts[1] || '11:30',
+  }
+}
+
 function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving }) {
+  const initialHours = parseHours(doctor?.practiceHours)
   const [form, setForm] = useState(() => ({
     name: doctor?.name || '',
     specialty: doctor?.specialty || '',
     serviceId: doctor?.serviceId || (services[0]?.id ?? ''),
     sipNumber: doctor?.sipNumber || '',
     status: doctor?.status || 'Aktif',
-    practiceDays: doctor?.practiceDays || ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'],
-    practiceHours: doctor?.practiceHours || '08:00 - 14:00',
+    practiceDays: doctor?.practiceDays || ['Senin', 'Rabu', 'Jumat'],
+    startHour: initialHours.start,
+    endHour: initialHours.end,
     phone: doctor?.phone || '',
     photoUrl: doctor?.photoUrl || '',
   }))
@@ -60,7 +72,17 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
       setError('Pilih minimal satu hari praktik.')
       return
     }
-    onSubmit(form)
+    onSubmit({
+      name: form.name,
+      specialty: form.specialty,
+      serviceId: form.serviceId,
+      sipNumber: form.sipNumber,
+      status: form.status,
+      practiceDays: form.practiceDays,
+      practiceHours: `${form.startHour.trim()} - ${form.endHour.trim()}`,
+      phone: form.phone,
+      photoUrl: form.photoUrl,
+    })
   }
 
   return (
@@ -68,11 +90,11 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
       open
       onClose={onClose}
       title={doctor ? 'Edit Data Dokter' : 'Tambah Dokter Baru'}
-      subtitle="Lengkapi kredensial SIP, penempatan poliklinik, dan jadwal praktik"
+      subtitle="Lengkapi data tenaga medis dan jadwal praktik poliklinik"
       size="lg"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
+          <Button variant="softBlue" onClick={onClose} disabled={saving}>
             Batal
           </Button>
           <Button type="submit" form="doctor-form" loading={saving}>
@@ -90,20 +112,20 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Nama Lengkap & Gelar
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+              Nama Lengkap &amp; Gelar
             </label>
             <input
               type="text"
               value={form.name}
               onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-              placeholder="cth: dr. Hendra Wijaya, M.Kes"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              placeholder="dr. Rizky Pratama, Sp.PD"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
               Spesialisasi / Poliklinik
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -112,13 +134,13 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
                 value={form.specialty}
                 onChange={(e) => setForm((prev) => ({ ...prev, specialty: e.target.value }))}
                 placeholder="Spesialis"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
               />
               <select
                 value={form.serviceId}
                 onChange={(e) => setForm((prev) => ({ ...prev, serviceId: e.target.value }))}
                 aria-label="Poliklinik"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-2.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
               >
                 {services.map((srv) => (
                   <option key={srv.id} value={srv.id}>
@@ -130,26 +152,22 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Nomor SIP
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Nomor SIP</label>
             <input
               type="text"
               value={form.sipNumber}
               onChange={(e) => setForm((prev) => ({ ...prev, sipNumber: e.target.value }))}
-              placeholder="446/SIP-DOK/..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              placeholder="SIP/3174/2025/0012"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Status Praktik
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Status Praktik</label>
             <select
               value={form.status}
               onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             >
               {STATUS_OPTIONS.map((statusOption) => (
                 <option key={statusOption} value={statusOption}>
@@ -160,9 +178,7 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Hari Praktik
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Hari Praktik</label>
             <div className="flex flex-wrap gap-1.5">
               {DAYS_OF_WEEK.map((day) => {
                 const selected = form.practiceDays.includes(day)
@@ -171,10 +187,10 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
                     key={day}
                     type="button"
                     onClick={() => handleDayToggle(day)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
                       selected
-                        ? 'border-[#103766] bg-[#103766] text-white'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? 'bg-[#0F3567] text-white'
+                        : 'bg-[#F1F5FA] text-slate-600 hover:bg-[#E2E8F0]'
                     }`}
                   >
                     {day.slice(0, 3)}
@@ -185,37 +201,43 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Jam Praktik
-            </label>
-            <input
-              type="text"
-              value={form.practiceHours}
-              onChange={(e) => setForm((prev) => ({ ...prev, practiceHours: e.target.value }))}
-              placeholder="08:00 - 14:00"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
-            />
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Jam Praktik</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={form.startHour}
+                onChange={(e) => setForm((prev) => ({ ...prev, startHour: e.target.value }))}
+                placeholder="08:30"
+                className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3 py-2.5 text-center text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
+              />
+              <span className="text-xs font-bold text-slate-400">-</span>
+              <input
+                type="text"
+                value={form.endHour}
+                onChange={(e) => setForm((prev) => ({ ...prev, endHour: e.target.value }))}
+                placeholder="11:30"
+                className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3 py-2.5 text-center text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-            Unggah Foto Profil
-          </label>
+          <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Unggah Foto Profil</label>
           <label
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
-            className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 text-center transition-colors hover:border-[#103766]/50 hover:bg-slate-50"
+            className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#F4F7FC] px-4 py-5 text-center transition-colors hover:border-[#0F3567]/50 hover:bg-[#EEF3FF]/60"
           >
             {form.photoUrl ? (
               <div className="flex items-center gap-4">
                 <img
                   src={form.photoUrl}
                   alt={form.name || 'Foto Dokter'}
-                  className="h-14 w-14 rounded-xl object-cover ring-2 ring-[#103766]/20"
+                  className="h-14 w-14 rounded-full object-cover ring-2 ring-[#0F3567]/20"
                 />
                 <div className="text-left">
-                  <p className="text-xs font-semibold text-[#103766]">Foto profil siap disimpan</p>
+                  <p className="text-xs font-bold text-[#0F3567]">Foto profil siap disimpan</p>
                   <button
                     type="button"
                     onClick={(e) => {
@@ -229,24 +251,10 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
                 </div>
               </div>
             ) : (
-              <>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#103766]/10 text-[#103766]">
-                  {form.name ? (
-                    <span className="text-xs font-bold">{getInitials(form.name)}</span>
-                  ) : (
-                    <UploadCloud className="h-5 w-5" />
-                  )}
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-700">
-                    Klik untuk memilih atau seret foto ke area ini
-                  </p>
-                  <p className="mt-0.5 flex items-center justify-center gap-1 text-[11px] text-slate-500">
-                    <User className="h-3 w-3" />
-                    JPG, PNG, atau WEBP maksimal 2 MB
-                  </p>
-                </div>
-              </>
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600">
+                <UploadCloud className="h-5 w-5 text-[#0F3567]" />
+                <span>Pilih foto atau seret ke sini</span>
+              </div>
             )}
             <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
           </label>

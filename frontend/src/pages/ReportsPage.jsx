@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Activity,
-  Award,
+  Baby,
+  Calendar,
   CalendarCheck,
   CheckCircle2,
   ChevronDown,
@@ -9,6 +10,9 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  HeartPulse,
+  Smile,
+  Stethoscope,
   XCircle,
 } from 'lucide-react'
 import { Button } from '../components/common/Button'
@@ -24,6 +28,23 @@ const PERIOD_OPTIONS = [
   { value: '30d', label: '30 Hari Terakhir' },
   { value: 'month', label: 'Bulan Berjalan (Des 2026)' },
 ]
+
+const CLINIC_DOT_COLORS = ['bg-[#0F3567]', 'bg-[#1D5FAD]', 'bg-[#60A5FA]', 'bg-amber-500']
+const CLINIC_BAR_COLORS = ['bg-[#0F3567]', 'bg-[#1D5FAD]', 'bg-[#60A5FA]', 'bg-amber-400']
+
+function getClinicVisual(name) {
+  const lower = String(name || '').toLowerCase()
+  if (lower.includes('gigi')) {
+    return { Icon: Smile, boxClass: 'bg-[#FDE68A] text-[#78350F]', badgeClass: 'bg-[#FDE68A] text-[#78350F]' }
+  }
+  if (lower.includes('anak')) {
+    return { Icon: Baby, boxClass: 'bg-[#EEF3FF] text-[#1D5FAD]', badgeClass: 'bg-[#EBF2FF] text-[#174985]' }
+  }
+  if (lower.includes('dalam') || lower.includes('kandungan')) {
+    return { Icon: HeartPulse, boxClass: 'bg-[#EEF3FF] text-[#1D5FAD]', badgeClass: 'bg-[#EBF2FF] text-[#174985]' }
+  }
+  return { Icon: Stethoscope, boxClass: 'bg-[#EEF3FF] text-[#0F3567]', badgeClass: 'bg-[#EBF2FF] text-[#174985]' }
+}
 
 export function ReportsPage() {
   const [period, setPeriod] = useState('7d')
@@ -96,39 +117,57 @@ export function ReportsPage() {
     exportReportPdf()
   }
 
-  const maxTrend = report
-    ? Math.max(...report.dailyTrend.map((item) => item.reservations), 1)
-    : 1
+  const dailyTrend = report?.dailyTrend || []
+  const maxTrend = Math.max(...dailyTrend.map((item) => item.reservations), 1)
+  const peakDay = dailyTrend.reduce(
+    (best, item) => (item.reservations > (best?.reservations ?? -1) ? item : best),
+    null
+  )
+  const avgDailyReservations =
+    dailyTrend.length > 0
+      ? Math.round(
+          dailyTrend.reduce((sum, item) => sum + item.reservations, 0) / dailyTrend.length
+        )
+      : 0
 
   return (
     <div className="space-y-6">
-      <div className="no-print flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="no-print flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Analisis & Performa Klinik
-          </p>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Evaluasi tingkat kunjungan pasien, tren reservasi harian, dan utilisasi kuota poliklinik.
-          </p>
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#1D5FAD]">
+              Analitik &amp; Kinerja
+            </span>
+            <span className="text-slate-300">/</span>
+            <span className="inline-flex rounded-full bg-[#DBEAFE] px-3 py-0.5 text-[11px] font-bold text-[#0F3567]">
+              Data Agregat Periode (Bukan Statistik Hari Ini)
+            </span>
+          </div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0F3567]">
+            Laporan Operasional Klinik
+          </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            id="report-period"
-            aria-label="Pilih periode laporan"
-            value={period}
-            onChange={(e) => {
-              setLoading(true)
-              setPeriod(e.target.value)
-            }}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-xs focus:border-[#103766] focus:outline-none"
-          >
-            {PERIOD_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col gap-2 sm:items-end">
+          <div className="relative">
+            <Calendar className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#0F3567]" />
+            <select
+              id="report-period"
+              aria-label="Pilih periode laporan"
+              value={period}
+              onChange={(e) => {
+                setLoading(true)
+                setPeriod(e.target.value)
+              }}
+              className="rounded-xl border border-slate-200/80 bg-[#F1F5FA] py-2 pr-8 pl-9 text-xs font-bold text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none sm:text-sm"
+            >
+              {PERIOD_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div className="relative">
             <Button
@@ -149,7 +188,7 @@ export function ReportsPage() {
                   onClick={handleExportPdf}
                   className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  <FileText className="h-4 w-4 text-[#103766]" />
+                  <FileText className="h-4 w-4 text-[#0F3567]" />
                   Ekspor sebagai PDF
                 </button>
                 <button
@@ -157,7 +196,7 @@ export function ReportsPage() {
                   onClick={handleExportCsv}
                   className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                  <FileSpreadsheet className="h-4 w-4 text-[#1D5FAD]" />
                   Ekspor sebagai CSV
                 </button>
               </div>
@@ -169,7 +208,7 @@ export function ReportsPage() {
       {error && <ErrorBanner message={error} onRetry={loadReport} />}
 
       {exportNotice && (
-        <div className="no-print flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-semibold text-blue-800">
+        <div className="no-print flex items-center justify-between rounded-xl border border-[#D6E4FF] bg-[#EEF3FF] px-4 py-3 text-xs font-semibold text-[#0F3567]">
           <span className="inline-flex items-center gap-2">
             <Download className="h-4 w-4" />
             {exportNotice}
@@ -177,7 +216,7 @@ export function ReportsPage() {
           <button
             type="button"
             onClick={() => setExportNotice('')}
-            className="text-blue-700 underline hover:text-blue-900"
+            className="font-bold text-[#1D5FAD] underline hover:text-[#0F3567]"
           >
             Tutup
           </button>
@@ -199,123 +238,158 @@ export function ReportsPage() {
             <StatCard
               title="Total Reservasi"
               value={report.summary.totalReservations}
-              subtitle={`Periode: ${report.label}`}
+              subtitle={report.label}
               icon={CalendarCheck}
-              tone="navy"
+              tone="blue"
             />
             <StatCard
               title="Reservasi Selesai"
               value={report.summary.completedReservations}
-              subtitle={`Rasio hadir ${report.summary.attendanceRate}%`}
+              inlineBadge={`${report.summary.attendanceRate}% Rasio`}
+              inlineBadgeTone="muted"
               icon={CheckCircle2}
-              tone="emerald"
+              tone="blue"
             />
             <StatCard
               title="Masih Aktif / Belum Selesai"
               value={report.summary.activeReservations}
-              subtitle="Menunggu / sedang dilayani"
+              inlineBadge="Aktif"
+              inlineBadgeTone="muted"
               icon={Activity}
               tone="blue"
+              valueClassName="text-[#1D5FAD]"
             />
             <StatCard
               title="Reservasi Dibatalkan"
               value={report.summary.canceledReservations}
-              subtitle={`Rasio batal ${report.summary.cancellationRate}%`}
+              inlineBadge={`${report.summary.cancellationRate}% Rasio`}
+              inlineBadgeTone="muted"
               icon={XCircle}
               tone="rose"
+              valueClassName="text-[#DC2626]"
             />
             <StatCard
+              variant="dark"
               title="Rata-rata Waktu Tunggu"
-              value={`${report.summary.avgWaitMinutes} Mnt`}
-              subtitle="Hingga panggilan loket"
+              value={`${report.summary.avgWaitMinutes} Menit`}
+              inlineBadge="Optimal"
+              inlineBadgeTone="darkGold"
               icon={Clock}
-              tone="gold"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold text-[#103766]">
-                    Grafik Reservasi Berdasarkan Tanggal
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Perbandingan reservasi masuk dan pasien yang hadir
-                  </p>
+            <div className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-7">
+              <div>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-[#0F3567]">
+                      Grafik Reservasi Berdasarkan Tanggal
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Tren harian periode {report.label} (Total {report.summary.totalReservations}{' '}
+                      Reservasi)
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FF] px-3 py-1 text-xs font-bold text-[#0F3567]">
+                    <span className="h-2 w-2 rounded-full bg-[#0F3567]" />
+                    Total Reservasi
+                  </span>
                 </div>
-                <div className="flex items-center gap-4 text-xs font-medium text-slate-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-xs bg-[#103766]" />
-                    Reservasi
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-xs bg-blue-500" />
-                    Hadir
-                  </span>
+
+                <div className="mt-8 flex h-56 items-end justify-between gap-2 px-1 sm:gap-3">
+                  {dailyTrend.map((point, idx) => {
+                    const isPeak = peakDay && point.label === peakDay.label
+                    const isHigh = !isPeak && point.reservations >= avgDailyReservations
+                    const barHeight = Math.max(
+                      Math.round((point.reservations / maxTrend) * 165),
+                      28
+                    )
+                    const barColor = isPeak
+                      ? 'bg-[#0F3567]'
+                      : isHigh || idx === dailyTrend.length - 1
+                        ? 'bg-[#1D5FAD]'
+                        : 'bg-[#E8EEF9]'
+
+                    return (
+                      <div
+                        key={point.label}
+                        className="group flex flex-1 flex-col items-center gap-2"
+                        title={`${point.label}: ${point.reservations} reservasi (${point.attended} hadir)`}
+                      >
+                        <span
+                          className={`text-[11px] font-bold transition-opacity ${
+                            isPeak
+                              ? 'text-[#0F3567]'
+                              : 'text-slate-500 opacity-0 group-hover:opacity-100'
+                          }`}
+                        >
+                          {point.reservations}
+                        </span>
+                        <div
+                          style={{ height: `${barHeight}px` }}
+                          className={`w-full max-w-12 rounded-t-xl transition-all group-hover:opacity-90 ${barColor}`}
+                        />
+                        <span
+                          className={`text-xs ${
+                            isPeak ? 'font-extrabold text-[#0F3567]' : 'font-medium text-slate-500'
+                          }`}
+                        >
+                          {point.label}
+                        </span>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 
-              <div className="mt-6 flex h-64 items-end justify-between gap-2 border-b border-slate-100 pb-3 sm:gap-3">
-                {report.dailyTrend.map((point) => {
-                  const resHeight = Math.max(Math.round((point.reservations / maxTrend) * 185), 16)
-                  const attHeight = Math.max(Math.round((point.attended / maxTrend) * 185), 12)
-                  return (
-                    <div key={point.label} className="flex flex-1 flex-col items-center gap-2">
-                      <div className="flex items-end gap-1 sm:gap-1.5">
-                        <div className="flex flex-col items-center">
-                          <span className="mb-1 text-[11px] font-bold text-[#103766]">
-                            {point.reservations}
-                          </span>
-                          <div
-                            style={{ height: `${resHeight}px` }}
-                            className="w-4 rounded-t-md bg-[#103766] sm:w-6"
-                          />
-                        </div>
-                        <div className="flex flex-col items-center">
-                          <span className="mb-1 text-[11px] font-semibold text-blue-600">
-                            {point.attended}
-                          </span>
-                          <div
-                            style={{ height: `${attHeight}px` }}
-                            className="w-4 rounded-t-md bg-blue-500 sm:w-6"
-                          />
-                        </div>
-                      </div>
-                      <span className="text-xs font-semibold text-slate-600">{point.label}</span>
-                    </div>
-                  )
-                })}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F4F7FC] px-4 py-2.5 text-xs">
+                <p className="text-slate-600">
+                  Puncak Reservasi:{' '}
+                  <span className="font-bold text-[#0F3567]">
+                    {peakDay ? `${peakDay.label} (${peakDay.reservations} Reservasi)` : '-'}
+                  </span>
+                </p>
+                <p className="text-slate-600">
+                  Rata-rata:{' '}
+                  <span className="font-bold text-[#0F3567]">
+                    {avgDailyReservations} Reservasi/hari
+                  </span>
+                </p>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs lg:col-span-5">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-[#103766]">
-                    Poliklinik & Layanan Paling Banyak Dikunjungi
-                  </h2>
-                  <p className="text-xs text-slate-500">Distribusi kunjungan per unit layanan</p>
-                </div>
-                <Award className="h-5 w-5 shrink-0 text-amber-500" />
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-5">
+              <div className="mb-5">
+                <h2 className="text-base font-bold text-[#0F3567]">
+                  Poliklinik &amp; Layanan Paling Banyak Dikunjungi
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Distribusi kunjungan pasien aktif per unit layanan
+                </p>
               </div>
 
               <div className="space-y-4">
                 {report.topClinics.map((clinic, idx) => (
                   <div key={clinic.name}>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-800">
-                        {idx + 1}. {clinic.name}
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-2 font-bold text-[#0F3567]">
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            CLINIC_DOT_COLORS[idx % CLINIC_DOT_COLORS.length]
+                          }`}
+                        />
+                        {clinic.name}
                       </span>
-                      <span className="font-bold text-[#103766]">
-                        {clinic.visits} ({clinic.percentage}%)
+                      <span className="text-slate-500">
+                        <span className="font-bold text-[#0F3567]">{clinic.visits}</span> kunjungan
                       </span>
                     </div>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-2.5 overflow-hidden rounded-full bg-[#EEF3FF]">
                       <div
                         style={{ width: `${clinic.percentage}%` }}
                         className={`h-full rounded-full ${
-                          idx === 0 ? 'bg-[#103766]' : idx === 1 ? 'bg-blue-600' : 'bg-amber-400'
+                          CLINIC_BAR_COLORS[idx % CLINIC_BAR_COLORS.length]
                         }`}
                       />
                     </div>
@@ -325,39 +399,62 @@ export function ReportsPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-            <div className="mb-4">
-              <h2 className="text-base font-bold text-[#103766]">
-                Ringkasan Statistik Antrean per Poliklinik
-              </h2>
-              <p className="text-xs text-slate-500">
-                Rekapitulasi antrean selesai, pembatalan, waktu tunggu, dan utilisasi kuota ({report.label})
-              </p>
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-[#0F3567]">
+                  Ringkasan Statistik Antrean per Poliklinik
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Evaluasi performa pelayanan dan kepatuhan jadwal pasien ({report.label})
+                </p>
+              </div>
+              <span className="inline-flex rounded-full bg-[#EEF3FF] px-3 py-1 text-xs font-bold text-[#1D5FAD]">
+                {report.clinicQueueStats.length} Poliklinik Aktif
+              </span>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="pb-3 pr-4">Poliklinik</th>
-                    <th className="pb-3 pr-4">Total Antrean</th>
-                    <th className="pb-3 pr-4">Pelayanan Selesai</th>
-                    <th className="pb-3 pr-4">Dilewati / Batal</th>
-                    <th className="pb-3 pr-4">Rata-rata Tunggu</th>
-                    <th className="pb-3">Utilisasi Kuota</th>
+                  <tr className="bg-[#F4F7FC] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="rounded-l-xl px-4 py-3">Nama Poli</th>
+                    <th className="px-4 py-3">Total Antrean</th>
+                    <th className="px-4 py-3">Rata-rata Waktu Tunggu</th>
+                    <th className="rounded-r-xl px-4 py-3 text-right">Tingkat Kehadiran</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {report.clinicQueueStats.map((row) => (
-                    <tr key={row.clinic} className="hover:bg-slate-50/80">
-                      <td className="py-3.5 pr-4 font-semibold text-slate-900">{row.clinic}</td>
-                      <td className="py-3.5 pr-4 font-bold text-[#103766]">{row.total}</td>
-                      <td className="py-3.5 pr-4 font-medium text-emerald-700">{row.completed}</td>
-                      <td className="py-3.5 pr-4 text-amber-700">{row.skippedOrCanceled}</td>
-                      <td className="py-3.5 pr-4 font-medium text-slate-700">{row.avgWait}</td>
-                      <td className="py-3.5 font-bold text-blue-700">{row.quotaUsage}</td>
-                    </tr>
-                  ))}
+                  {report.clinicQueueStats.map((row) => {
+                    const { Icon, boxClass, badgeClass } = getClinicVisual(row.clinic)
+                    const attendancePct =
+                      row.total > 0 ? ((row.completed / row.total) * 100).toFixed(1) : '0.0'
+                    return (
+                      <tr key={row.clinic} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-4">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${boxClass}`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </div>
+                            <span className="font-bold text-[#0F3567]">{row.clinic}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 font-semibold text-slate-700">
+                          {row.total} Antrean
+                        </td>
+                        <td className="px-4 py-4 font-medium text-slate-600">{row.avgWait}</td>
+                        <td className="px-4 py-4 text-right">
+                          <span
+                            className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${badgeClass}`}
+                          >
+                            {attendancePct}% Hadir
+                          </span>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

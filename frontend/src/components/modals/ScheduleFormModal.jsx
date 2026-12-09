@@ -14,7 +14,7 @@ function ScheduleFormModalContent({ onClose, schedule, doctors, services, onSubm
     startTime: schedule?.startTime || '08:00',
     endTime: schedule?.endTime || '14:00',
     room: schedule?.room || services[0]?.room || 'Ruang 101',
-    quota: String(schedule?.quota ?? 25),
+    quota: String(schedule?.quota ?? 20),
     filled: String(schedule?.filled ?? 0),
     status: schedule?.status || 'Tersedia',
   }))
@@ -53,11 +53,11 @@ function ScheduleFormModalContent({ onClose, schedule, doctors, services, onSubm
       open
       onClose={onClose}
       title={schedule ? 'Edit Jadwal Praktik Dokter' : 'Tambah Jadwal Praktik Baru'}
-      subtitle="Atur dokter DPJP, sesi layanan, jam praktik, dan kuota pasien"
+      subtitle="Atur sesi praktik dokter, poliklinik, dan kuota pasien harian"
       size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
+          <Button variant="softBlue" onClick={onClose} disabled={saving}>
             Batal
           </Button>
           <Button type="submit" form="schedule-form" loading={saving}>
@@ -74,13 +74,11 @@ function ScheduleFormModalContent({ onClose, schedule, doctors, services, onSubm
         )}
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-            Dokter DPJP
-          </label>
+          <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Dokter DPJP</label>
           <select
             value={form.doctorId}
             onChange={(e) => handleDoctorChange(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
           >
             {doctors.map((doc) => (
               <option key={doc.id} value={doc.id}>
@@ -92,13 +90,13 @@ function ScheduleFormModalContent({ onClose, schedule, doctors, services, onSubm
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
               Layanan / Poliklinik
             </label>
             <select
               value={form.serviceId}
               onChange={(e) => setForm((prev) => ({ ...prev, serviceId: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             >
               {services.map((srv) => (
                 <option key={srv.id} value={srv.id}>
@@ -109,27 +107,26 @@ function ScheduleFormModalContent({ onClose, schedule, doctors, services, onSubm
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Tanggal Praktik
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Tanggal Praktik</label>
             <input
               type="date"
               value={form.date}
               onChange={(e) => setForm((prev) => ({ ...prev, date: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Sesi Praktik
-            </label>
+        <div>
+          <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+            Sesi &amp; Jam Praktik
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <select
+              aria-label="Sesi Praktik"
               value={form.sessionName}
               onChange={(e) => setForm((prev) => ({ ...prev, sessionName: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             >
               {SESSION_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -137,36 +134,28 @@ function ScheduleFormModalContent({ onClose, schedule, doctors, services, onSubm
                 </option>
               ))}
             </select>
-          </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Jam Mulai
-            </label>
             <input
               type="time"
+              aria-label="Jam Mulai"
               value={form.startTime}
               onChange={(e) => setForm((prev) => ({ ...prev, startTime: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             />
-          </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Jam Selesai
-            </label>
             <input
               type="time"
+              aria-label="Jam Selesai"
               value={form.endTime}
               onChange={(e) => setForm((prev) => ({ ...prev, endTime: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
               Kuota Maksimal Pasien
             </label>
             <input
@@ -174,22 +163,22 @@ function ScheduleFormModalContent({ onClose, schedule, doctors, services, onSubm
               min="1"
               value={form.quota}
               onChange={(e) => setForm((prev) => ({ ...prev, quota: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Status Jadwal
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">Status Jadwal</label>
             <select
               value={form.status}
               onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm font-medium text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             >
               <option value="Tersedia">Tersedia</option>
               <option value="Hampir Penuh">Hampir Penuh</option>
               <option value="Penuh">Penuh</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Libur">Libur</option>
               <option value="Tutup">Tutup</option>
             </select>
           </div>
