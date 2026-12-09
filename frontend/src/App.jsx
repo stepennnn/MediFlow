@@ -1,122 +1,121 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Suspense, lazy } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { LoadingState } from './components/common/LoadingState'
+import { PatientLayout } from './components/layout/PatientLayout'
+import { StaffLayout } from './components/layout/StaffLayout'
+import { AuthProvider } from './context/AuthContext'
+import { PatientAuthProvider } from './context/PatientAuthContext'
+import { useAuth } from './context/useAuth'
 
-function App() {
-  const [count, setCount] = useState(0)
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+)
+const DoctorsServicesPage = lazy(() =>
+  import('./pages/DoctorsServicesPage').then((m) => ({ default: m.DoctorsServicesPage }))
+)
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+)
+const PatientDoctorsPage = lazy(() =>
+  import('./pages/PatientDoctorsPage').then((m) => ({ default: m.PatientDoctorsPage }))
+)
+const PatientLandingPage = lazy(() =>
+  import('./pages/PatientLandingPage').then((m) => ({ default: m.PatientLandingPage }))
+)
+const PatientLoginPage = lazy(() =>
+  import('./pages/PatientLoginPage').then((m) => ({ default: m.PatientLoginPage }))
+)
+const PatientProfilePage = lazy(() =>
+  import('./pages/PatientProfilePage').then((m) => ({ default: m.PatientProfilePage }))
+)
+const PatientQueuePage = lazy(() =>
+  import('./pages/PatientQueuePage').then((m) => ({ default: m.PatientQueuePage }))
+)
+const PatientRegisterPage = lazy(() =>
+  import('./pages/PatientRegisterPage').then((m) => ({ default: m.PatientRegisterPage }))
+)
+const PatientReservationPage = lazy(() =>
+  import('./pages/PatientReservationPage').then((m) => ({ default: m.PatientReservationPage }))
+)
+const PatientTicketPage = lazy(() =>
+  import('./pages/PatientTicketPage').then((m) => ({ default: m.PatientTicketPage }))
+)
+const PatientsPage = lazy(() =>
+  import('./pages/PatientsPage').then((m) => ({ default: m.PatientsPage }))
+)
+const QueueLivePage = lazy(() =>
+  import('./pages/QueueLivePage').then((m) => ({ default: m.QueueLivePage }))
+)
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage }))
+)
+const ReservationsPage = lazy(() =>
+  import('./pages/ReservationsPage').then((m) => ({ default: m.ReservationsPage }))
+)
+const SchedulesPage = lazy(() =>
+  import('./pages/SchedulesPage').then((m) => ({ default: m.SchedulesPage }))
+)
 
+function ProtectedStaffRoute() {
+  const { isAuthenticated } = useAuth()
+  if (!isAuthenticated) {
+    return <Navigate to="/petugas/login" replace />
+  }
+  return <Outlet />
+}
+
+function PageLoader() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <LoadingState message="Memuat halaman MediFlow..." rows={4} />
+    </div>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <AuthProvider>
+      <PatientAuthProvider>
+        <BrowserRouter>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route element={<PatientLayout />}>
+                <Route path="/" element={<PatientLandingPage />} />
+                <Route path="/login" element={<PatientLoginPage />} />
+                <Route path="/register" element={<PatientRegisterPage />} />
+                <Route path="/antrean" element={<PatientQueuePage />} />
+                <Route path="/dokter" element={<PatientDoctorsPage />} />
+                <Route path="/reservasi" element={<PatientReservationPage />} />
+                <Route path="/tiket" element={<PatientTicketPage />} />
+                <Route path="/tiket/:kode" element={<PatientTicketPage />} />
+                <Route path="/profil" element={<PatientProfilePage />} />
+              </Route>
+
+              <Route path="/petugas" element={<Navigate to="/petugas/login" replace />} />
+              <Route path="/petugas/login" element={<LoginPage />} />
+
+              <Route element={<ProtectedStaffRoute />}>
+                <Route element={<StaffLayout />}>
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/petugas/dashboard" element={<DashboardPage />} />
+                  <Route path="/petugas/antrean" element={<QueueLivePage />} />
+                  <Route path="/petugas/reservasi" element={<ReservationsPage />} />
+                  <Route path="/dokter-layanan" element={<DoctorsServicesPage />} />
+                  <Route path="/petugas/dokter-layanan" element={<DoctorsServicesPage />} />
+                  <Route path="/jadwal" element={<SchedulesPage />} />
+                  <Route path="/petugas/jadwal" element={<SchedulesPage />} />
+                  <Route path="/pasien" element={<PatientsPage />} />
+                  <Route path="/petugas/pasien" element={<PatientsPage />} />
+                  <Route path="/laporan" element={<ReportsPage />} />
+                  <Route path="/petugas/laporan" element={<ReportsPage />} />
+                </Route>
+              </Route>
+
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </PatientAuthProvider>
+    </AuthProvider>
+  )
+}
