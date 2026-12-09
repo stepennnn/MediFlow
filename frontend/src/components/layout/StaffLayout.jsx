@@ -41,7 +41,7 @@ export function StaffLayout() {
         onClose={() => setSidebarOpen(false)}
         onLogout={handleLogout}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64 print:pl-0">
         <TopHeader
           staff={staff}
           activeClinicsCount={clinicCounts.active}

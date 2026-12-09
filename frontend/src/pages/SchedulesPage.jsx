@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  CalendarClock,
-  CheckCircle2,
+  Calendar,
+  CalendarOff,
   Edit3,
+  Eye,
+  Hourglass,
   Plus,
   RotateCcw,
   Search,
   Trash2,
-  Users,
 } from 'lucide-react'
 import { Badge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
@@ -15,15 +16,23 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog'
 import { EmptyState } from '../components/common/EmptyState'
 import { ErrorBanner } from '../components/common/ErrorBanner'
 import { LoadingState } from '../components/common/LoadingState'
+import { Modal } from '../components/common/Modal'
 import { Pagination } from '../components/common/Pagination'
 import { StatCard } from '../components/common/StatCard'
 import { ScheduleFormModal } from '../components/modals/ScheduleFormModal'
 import { clinicService } from '../services/clinicService'
 import { doctorService } from '../services/doctorService'
 import { scheduleService } from '../services/scheduleService'
-import { formatDate } from '../utils/formatters'
+import { formatDate, getInitials } from '../utils/formatters'
 
 const PAGE_SIZE = 5
+
+const AVATAR_TONES = [
+  'bg-[#DBEAFE] text-[#0F3567]',
+  'bg-[#E0E7FF] text-[#1E3A8A]',
+  'bg-[#FEF3C7] text-[#92400E]',
+  'bg-[#EBF2FF] text-[#174985]',
+]
 
 export function SchedulesPage() {
   const [schedules, setSchedules] = useState([])
@@ -40,6 +49,7 @@ export function SchedulesPage() {
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingSchedule, setEditingSchedule] = useState(null)
+  const [viewingSchedule, setViewingSchedule] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
 
   const loadData = useCallback(async () => {
@@ -104,19 +114,26 @@ export function SchedulesPage() {
 
   const summary = useMemo(() => {
     const totalSessions = schedules.length
-    const openSessions = schedules.filter(
-      (item) => item.status === 'Tersedia' || item.status === 'Hampir Penuh'
-    ).length
+    const activeServicesCount = services.filter((item) => item.status === 'Aktif').length
     const totalQuota = schedules.reduce((sum, item) => sum + item.quota, 0)
     const totalFilled = schedules.reduce((sum, item) => sum + item.filled, 0)
+    const capacityPct = totalQuota > 0 ? Math.round((totalFilled / totalQuota) * 100) : 0
+    const almostFullCount = schedules.filter(
+      (item) =>
+        item.status === 'Hampir Penuh' ||
+        (item.quota > item.filled && item.quota - item.filled <= 5)
+    ).length
+    const offDoctorsCount = doctors.filter((item) => item.status !== 'Aktif').length
     return {
       totalSessions,
-      openSessions,
+      activeServicesCount,
       totalQuota,
       totalFilled,
-      remainingQuota: Math.max(totalQuota - totalFilled, 0),
+      capacityPct,
+      almostFullCount,
+      offDoctorsCount,
     }
-  }, [schedules])
+  }, [schedules, services, doctors])
 
   const handleSaveSchedule = async (payload) => {
     setSaving(true)
@@ -167,14 +184,14 @@ export function SchedulesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Jadwal Praktik Dokter
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#1D5FAD]">
+            01 / Operasional Klinik <span className="text-slate-400">• Shift Aktif: Pagi &amp; Siang</span>
           </p>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Atur sesi layanan dokter DPJP, ruangan, dan pemantauan kuota harian.
-          </p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0F3567]">
+            Manajemen Jadwal Praktik Dokter
+          </h1>
         </div>
 
         <Button
@@ -192,45 +209,46 @@ export function SchedulesPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Total Sesi Jadwal"
-          value={summary.totalSessions}
-          subtitle="Seluruh sesi terjadwal"
-          icon={CalendarClock}
-          tone="navy"
-        />
-        <StatCard
-          title="Sesi Aktif / Dibuka"
-          value={summary.openSessions}
-          subtitle="Masih menerima pendaftaran"
-          icon={CheckCircle2}
-          tone="emerald"
-        />
-        <StatCard
-          title="Total Kuota Pasien"
-          value={summary.totalQuota}
-          subtitle="Kapasitas total seluruh sesi"
-          icon={Users}
+          title="TOTAL JADWAL HARI INI"
+          value={`${summary.totalSessions} Sesi`}
+          subtitle={`${summary.activeServicesCount} Poliklinik Aktif`}
+          icon={Calendar}
           tone="blue"
         />
         <StatCard
-          title="Kuota Terisi / Sisa"
-          value={`${summary.totalFilled} / ${summary.remainingQuota}`}
-          subtitle="Perbandingan terisi & sisa kuota"
-          icon={Users}
+          title="KUOTA TERISI"
+          value={`${summary.totalFilled} / ${summary.totalQuota}`}
+          subtitle={`${summary.capacityPct}% Kapasitas Terpakai`}
+          donutPercent={summary.capacityPct}
+        />
+        <StatCard
+          title="JADWAL HAMPIR PENUH"
+          value={`${summary.almostFullCount} Sesi`}
+          subtitle="Sisa < 5 Kuota Pasien"
+          icon={Hourglass}
           tone="gold"
+          valueClassName="text-amber-700"
+        />
+        <StatCard
+          title="DOKTER LIBUR / CUTI"
+          value={`${summary.offDoctorsCount} Dokter`}
+          subtitle="Jadwal Dialihkan"
+          icon={CalendarOff}
+          tone="rose"
+          valueClassName="text-[#DC2626]"
         />
       </div>
 
       {error && <ErrorBanner message={error} onRetry={loadData} />}
 
       {feedback && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="rounded-xl border border-[#D6E4FF] bg-[#EEF3FF] px-4 py-3 text-xs font-semibold text-[#0F3567]">
           {feedback}
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-        <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-12">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -240,8 +258,8 @@ export function SchedulesPage() {
                 setSearchQuery(e.target.value)
                 setCurrentPage(1)
               }}
-              placeholder="Cari nama dokter DPJP, poliklinik, atau ruangan..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#103766] focus:bg-white focus:outline-none"
+              placeholder="Cari nama dokter DPJP..."
+              className="w-full rounded-xl border border-transparent bg-[#F4F7FC] py-2.5 pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -253,7 +271,7 @@ export function SchedulesPage() {
                 setCurrentPage(1)
               }}
               aria-label="Filter poliklinik"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3.5 py-2.5 text-sm font-semibold text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             >
               <option value="ALL">Semua Poliklinik</option>
               {services.map((srv) => (
@@ -273,13 +291,13 @@ export function SchedulesPage() {
                 setCurrentPage(1)
               }}
               aria-label="Filter tanggal praktik"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#103766] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3.5 py-2.5 text-sm font-semibold text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div className="flex md:col-span-1">
             <Button
-              variant="secondary"
+              variant="softBlue"
               size="md"
               icon={RotateCcw}
               onClick={handleResetFilters}
@@ -289,7 +307,9 @@ export function SchedulesPage() {
             </Button>
           </div>
         </div>
+      </div>
 
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
         {loading && schedules.length === 0 ? (
           <LoadingState message="Memuat jadwal praktik dokter..." rows={5} />
         ) : filteredSchedules.length === 0 ? (
@@ -304,67 +324,98 @@ export function SchedulesPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[840px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="pb-3 pr-4">Dokter DPJP</th>
-                    <th className="pb-3 pr-4">Layanan / Poliklinik</th>
-                    <th className="pb-3 pr-4">Tanggal Praktik</th>
-                    <th className="pb-3 pr-4">Jam Sesi</th>
-                    <th className="pb-3 pr-4">Kuota Terisi / Maksimal</th>
-                    <th className="pb-3 pr-4">Status Jadwal</th>
-                    <th className="pb-3 text-right">Aksi</th>
+                  <tr className="bg-[#F4F7FC] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="rounded-l-xl px-4 py-3">Dokter DPJP</th>
+                    <th className="px-4 py-3">Layanan / Poliklinik</th>
+                    <th className="px-4 py-3">Tanggal Praktik</th>
+                    <th className="px-4 py-3">Jam Sesi</th>
+                    <th className="px-4 py-3">Kuota Terisi / Maksimal</th>
+                    <th className="px-4 py-3">Status Jadwal</th>
+                    <th className="rounded-r-xl px-4 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paginatedSchedules.map((item) => {
+                  {paginatedSchedules.map((item, idx) => {
                     const pct = item.quota > 0 ? Math.round((item.filled / item.quota) * 100) : 0
+                    const remaining = Math.max(item.quota - item.filled, 0)
                     return (
-                      <tr key={item.id} className="hover:bg-slate-50/80">
-                        <td className="py-3.5 pr-4 font-semibold text-slate-900">
-                          {item.doctorName}
+                      <tr key={item.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-4">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                                AVATAR_TONES[idx % AVATAR_TONES.length]
+                              }`}
+                            >
+                              {getInitials(item.doctorName)}
+                            </div>
+                            <div>
+                              <p className="font-bold text-[#0F3567]">{item.doctorName}</p>
+                              <p className="text-xs text-slate-500">
+                                ID: {item.doctorId} • {item.room}
+                              </p>
+                            </div>
+                          </div>
                         </td>
-                        <td className="py-3.5 pr-4">
-                          <p className="font-medium text-slate-800">{item.clinicName}</p>
-                          <p className="text-xs text-slate-500">{item.room}</p>
+                        <td className="px-4 py-4">
+                          <span className="inline-flex rounded-lg bg-[#EEF3FF] px-2.5 py-1 text-xs font-semibold text-[#174985]">
+                            {item.clinicName}
+                          </span>
                         </td>
-                        <td className="py-3.5 pr-4 text-xs text-slate-700">
-                          <p className="font-semibold text-slate-900">{formatDate(item.date)}</p>
+                        <td className="px-4 py-4 text-xs text-slate-700">
+                          <p className="font-bold text-[#0F3567]">{formatDate(item.date)}</p>
                           <p className="text-slate-500">{item.dayName}</p>
                         </td>
-                        <td className="py-3.5 pr-4 text-xs text-slate-700">
-                          <p className="font-semibold text-[#103766]">
+                        <td className="px-4 py-4 text-xs text-slate-700">
+                          <p className="font-bold text-[#0F3567]">
                             {item.sessionName || 'Sesi Pagi'}
                           </p>
-                          <p>
+                          <p className="text-slate-500">
                             {item.startTime} - {item.endTime} WIB
                           </p>
                         </td>
-                        <td className="w-52 py-3.5 pr-4">
+                        <td className="w-52 px-4 py-4">
                           <div className="mb-1 flex items-center justify-between text-xs">
-                            <span className="font-semibold text-[#103766]">
+                            <span className="font-bold text-[#0F3567]">
                               {item.filled} / {item.quota}
                             </span>
-                            <span className="text-slate-500">{pct}%</span>
+                            <span
+                              className={`font-semibold ${
+                                pct >= 100 ? 'text-rose-600' : 'text-slate-500'
+                              }`}
+                            >
+                              {pct >= 100 ? '100%' : `Sisa ${remaining}`}
+                            </span>
                           </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                          <div className="h-2 overflow-hidden rounded-full bg-slate-200/80">
                             <div
                               style={{ width: `${Math.min(pct, 100)}%` }}
                               className={`h-full rounded-full ${
                                 pct >= 100
-                                  ? 'bg-rose-500'
+                                  ? 'bg-rose-600'
                                   : pct >= 80
                                     ? 'bg-amber-500'
-                                    : 'bg-[#103766]'
+                                    : 'bg-[#1D5FAD]'
                               }`}
                             />
                           </div>
                         </td>
-                        <td className="py-3.5 pr-4">
+                        <td className="px-4 py-4">
                           <Badge status={item.status} dot>
                             {item.status}
                           </Badge>
                         </td>
-                        <td className="py-3.5 text-right">
+                        <td className="px-4 py-4 text-right">
                           <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setViewingSchedule(item)}
+                              title="Lihat Detail Jadwal"
+                              aria-label={`Lihat detail jadwal ${item.doctorName}`}
+                              className="rounded-lg p-2 text-[#1D5FAD] transition-colors hover:bg-[#EEF3FF]"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
@@ -373,7 +424,7 @@ export function SchedulesPage() {
                               }}
                               title="Edit Jadwal"
                               aria-label={`Edit jadwal ${item.doctorName}`}
-                              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                              className="rounded-lg p-2 text-[#0F3567] transition-colors hover:bg-[#EEF3FF]"
                             >
                               <Edit3 className="h-4 w-4" />
                             </button>
@@ -382,7 +433,7 @@ export function SchedulesPage() {
                               onClick={() => setDeleteTarget(item)}
                               title="Hapus Jadwal"
                               aria-label={`Hapus jadwal ${item.doctorName}`}
-                              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                              className="rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -400,7 +451,7 @@ export function SchedulesPage() {
               totalItems={filteredSchedules.length}
               pageSize={PAGE_SIZE}
               onPageChange={setCurrentPage}
-              itemLabel="jadwal"
+              itemLabel="jadwal praktik"
             />
           </>
         )}
@@ -418,6 +469,76 @@ export function SchedulesPage() {
         onSubmit={handleSaveSchedule}
         saving={saving}
       />
+
+      <Modal
+        open={Boolean(viewingSchedule)}
+        onClose={() => setViewingSchedule(null)}
+        title="Detail Jadwal Praktik"
+        subtitle="Ringkasan sesi praktik dokter DPJP dan kapasitas kuota"
+        size="md"
+        footer={
+          <>
+            <Button variant="softBlue" onClick={() => setViewingSchedule(null)}>
+              Tutup
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const target = viewingSchedule
+                setViewingSchedule(null)
+                setEditingSchedule(target)
+                setFormOpen(true)
+              }}
+            >
+              Edit Jadwal
+            </Button>
+          </>
+        }
+      >
+        {viewingSchedule && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F2F6FF] p-4">
+              <div>
+                <p className="text-base font-bold text-[#0F3567]">{viewingSchedule.doctorName}</p>
+                <p className="text-xs text-slate-600">
+                  {viewingSchedule.clinicName} • {viewingSchedule.room}
+                </p>
+              </div>
+              <Badge status={viewingSchedule.status} dot>
+                {viewingSchedule.status}
+              </Badge>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="rounded-xl bg-[#F8FAFD] p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Tanggal Praktik
+                </p>
+                <p className="mt-1 font-bold text-[#0F3567]">
+                  {formatDate(viewingSchedule.date)} ({viewingSchedule.dayName})
+                </p>
+              </div>
+              <div className="rounded-xl bg-[#F8FAFD] p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Sesi &amp; Jam
+                </p>
+                <p className="mt-1 font-bold text-[#0F3567]">
+                  {viewingSchedule.sessionName} • {viewingSchedule.startTime}–
+                  {viewingSchedule.endTime} WIB
+                </p>
+              </div>
+              <div className="col-span-2 rounded-xl bg-[#F8FAFD] p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Kapasitas Kuota Pasien
+                </p>
+                <p className="mt-1 font-bold text-[#0F3567]">
+                  {viewingSchedule.filled} terisi dari {viewingSchedule.quota} kuota maksimal (Sisa{' '}
+                  {Math.max(viewingSchedule.quota - viewingSchedule.filled, 0)} slot)
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

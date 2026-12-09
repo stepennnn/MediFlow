@@ -1,9 +1,8 @@
 import {
-  Activity,
+  BarChart3,
   BriefcaseMedical,
   Calendar,
-  CalendarRange,
-  FileText,
+  CalendarCheck2,
   LayoutGrid,
   LogOut,
   SquarePlus,
@@ -16,27 +15,22 @@ import { getInitials } from '../../utils/formatters'
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard Ringkasan', icon: LayoutGrid },
   { to: '/petugas/antrean', label: 'Antrean Live', icon: SquarePlus },
-  { to: '/petugas/reservasi', label: 'Manajemen Reservasi', icon: CalendarRange },
+  { to: '/petugas/reservasi', label: 'Manajemen Reservasi', icon: CalendarCheck2 },
   { to: '/dokter-layanan', label: 'Data Dokter & Layanan', icon: BriefcaseMedical },
   { to: '/jadwal', label: 'Jadwal Praktik', icon: Calendar },
   { to: '/pasien', label: 'Data Pasien', icon: Users },
-  { to: '/laporan', label: 'Laporan', icon: FileText },
+  { to: '/laporan', label: 'Laporan', icon: BarChart3 },
 ]
 
 export function Sidebar({ staff, open, onClose, onLogout }) {
   const content = (
-    <div className="flex h-full flex-col bg-gradient-to-b from-[#103766] via-[#0c2b52] to-[#091e3a] text-slate-100">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-[#091e3a] shadow-md">
-            <Activity className="h-5 w-5 stroke-[2.5]" />
-          </div>
-          <div>
-            <span className="text-base font-bold tracking-tight text-white">MediFlow</span>
-            <p className="text-[11px] font-medium uppercase tracking-wider text-blue-200/80">
-              Portal Petugas
-            </p>
-          </div>
+    <div className="flex h-full flex-col bg-[#0F3567] text-slate-100">
+      <div className="flex shrink-0 items-center justify-between px-6 pt-6 pb-5">
+        <div className="pl-2">
+          <span className="block text-lg font-extrabold tracking-tight text-white">MediFlow</span>
+          <p className="mt-0.5 text-[11px] leading-tight font-medium text-blue-200/80">
+            Portal Staff &amp; Klinis
+          </p>
         </div>
         <button
           type="button"
@@ -48,9 +42,9 @@ export function Sidebar({ staff, open, onClose, onLogout }) {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4">
-        <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-blue-200/60">
-          Menu Utama
+      <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-2">
+        <p className="mb-2.5 px-3 text-[10px] font-bold uppercase tracking-widest text-blue-200/65">
+          Operasional Klinik
         </p>
         <nav className="space-y-1">
           {NAV_ITEMS.map((item) => {
@@ -63,8 +57,8 @@ export function Sidebar({ staff, open, onClose, onLogout }) {
                 className={({ isActive }) =>
                   `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-white/15 text-white shadow-xs ring-1 ring-amber-400/40'
-                      : 'text-blue-100/80 hover:bg-white/8 hover:text-white'
+                      ? 'bg-white/15 font-semibold text-white shadow-xs'
+                      : 'text-blue-100/85 hover:bg-white/8 hover:text-white'
                   }`
                 }
               >
@@ -72,7 +66,7 @@ export function Sidebar({ staff, open, onClose, onLogout }) {
                   <>
                     <Icon
                       className={`h-4 w-4 shrink-0 transition-colors ${
-                        isActive ? 'text-amber-400' : 'text-blue-200/75 group-hover:text-white'
+                        isActive ? 'text-white' : 'text-blue-200/80 group-hover:text-white'
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
@@ -84,17 +78,17 @@ export function Sidebar({ staff, open, onClose, onLogout }) {
         </nav>
       </div>
 
-      <div className="border-t border-white/10 bg-[#091e3a]/80 px-4 py-3.5">
-        <div className="flex items-center justify-between gap-2.5 rounded-xl px-1.5 py-1">
+      <div className="shrink-0 p-3.5">
+        <div className="flex items-center justify-between gap-2.5 rounded-xl bg-[#09244A] px-3 py-3 shadow-xs">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/30 text-xs font-bold text-amber-300 ring-1 ring-amber-400/40">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#93C5FD] text-xs font-extrabold text-[#0F3567]">
               {getInitials(staff?.name)}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">
+              <p className="truncate text-xs font-bold text-white">
                 {staff?.name || 'Petugas Klinik'}
               </p>
-              <p className="truncate text-xs text-blue-200/80">
+              <p className="truncate text-[11px] text-blue-200/80">
                 {staff?.role || 'Petugas Loket'}
               </p>
             </div>
@@ -104,7 +98,7 @@ export function Sidebar({ staff, open, onClose, onLogout }) {
             onClick={onLogout}
             title="Keluar Sesi"
             aria-label="Keluar Sesi"
-            className="shrink-0 rounded-lg p-2 text-blue-200 transition-colors hover:bg-white/10 hover:text-amber-300"
+            className="shrink-0 rounded-lg p-1.5 text-blue-200 transition-colors hover:bg-white/10 hover:text-white"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -115,11 +109,11 @@ export function Sidebar({ staff, open, onClose, onLogout }) {
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 lg:block xl:w-68">{content}</aside>
+      <aside className="fixed top-0 left-0 z-30 hidden h-screen w-64 lg:block">{content}</aside>
       {open && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div className="fixed inset-0 bg-[#091e3a]/60 backdrop-blur-xs" onClick={onClose} />
-          <aside className="relative z-10 w-68 max-w-[85vw] shadow-2xl">{content}</aside>
+          <aside className="relative z-10 h-full w-64 max-w-[85vw] shadow-2xl">{content}</aside>
         </div>
       )}
     </>

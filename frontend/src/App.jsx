@@ -1,3 +1,4 @@
+
 import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { LoadingState } from './components/common/LoadingState'
@@ -58,9 +59,11 @@ const SchedulesPage = lazy(() =>
 
 function ProtectedStaffRoute() {
   const { isAuthenticated } = useAuth()
+
   if (!isAuthenticated) {
     return <Navigate to="/petugas/login" replace />
   }
+
   return <Outlet />
 }
 
@@ -79,6 +82,7 @@ export default function App() {
         <BrowserRouter>
           <Suspense fallback={<PageLoader />}>
             <Routes>
+              {/* Halaman pasien */}
               <Route element={<PatientLayout />}>
                 <Route path="/" element={<PatientLandingPage />} />
                 <Route path="/login" element={<PatientLoginPage />} />
@@ -91,9 +95,11 @@ export default function App() {
                 <Route path="/profil" element={<PatientProfilePage />} />
               </Route>
 
+              {/* Login staff */}
               <Route path="/petugas" element={<Navigate to="/petugas/login" replace />} />
               <Route path="/petugas/login" element={<LoginPage />} />
 
+              {/* Halaman internal staff */}
               <Route element={<ProtectedStaffRoute />}>
                 <Route element={<StaffLayout />}>
                   <Route path="/dashboard" element={<DashboardPage />} />

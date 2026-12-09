@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Building2,
+  BriefcaseMedical,
+  CalendarOff,
   Edit3,
   Eye,
   Plus,
   Search,
+  ShieldCheck,
   Stethoscope,
   Trash2,
-  UserCheck,
 } from 'lucide-react'
 import { Badge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
@@ -184,257 +185,383 @@ export function DoctorsServicesPage() {
   }
 
   const activeDoctorsCount = doctors.filter((item) => item.status === 'Aktif').length
+  const leaveDoctorsCount = doctors.filter((item) => item.status !== 'Aktif').length
+  const activeDoctorsPct =
+    doctors.length > 0 ? Math.round((activeDoctorsCount / doctors.length) * 100) : 0
   const activeServicesCount = services.filter((item) => item.status === 'Aktif').length
+  const validSipCount = doctors.filter((item) => Boolean(item.sipNumber?.trim())).length
+  const validSipPct =
+    doctors.length > 0 ? Math.round((validSipCount / doctors.length) * 100) : 100
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Master Dokter & Unit Poliklinik
-          </p>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Kelola profil tenaga medis, nomor SIP, serta tarif dan kuota layanan poliklinik.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant={activeTab === 'doctors' ? 'primary' : 'secondary'}
-            size="sm"
-            icon={Plus}
-            onClick={() => {
-              setEditingDoctor(null)
-              setDoctorFormOpen(true)
-            }}
-          >
-            Tambah Dokter
-          </Button>
-          <Button
-            variant={activeTab === 'services' ? 'primary' : 'secondary'}
-            size="sm"
-            icon={Plus}
-            onClick={() => {
-              setEditingService(null)
-              setServiceFormOpen(true)
-            }}
-          >
-            Tambah Layanan
-          </Button>
-        </div>
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#1D5FAD]">
+          01 / Direktori Klinis &amp; Tenaga Medis
+        </p>
+        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0F3567]">
+          Manajemen Data Dokter &amp; Layanan
+        </h1>
+        <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+          Kelola profil tenaga medis, nomor Surat Izin Praktik (SIP), jadwal operasional poliklinik,
+          serta daftar layanan medis yang tersedia.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Total Dokter"
-          value={doctors.length}
-          subtitle="Dokter umum & spesialis terdaftar"
-          icon={Stethoscope}
-          tone="navy"
-        />
-        <StatCard
-          title="Dokter Aktif"
+          title="DOKTER AKTIF"
           value={activeDoctorsCount}
-          subtitle={`${doctors.length - activeDoctorsCount} dokter cuti / nonaktif`}
-          icon={UserCheck}
-          tone="emerald"
+          subtitle={`Dari total ${doctors.length} dokter terdaftar`}
+          donutPercent={activeDoctorsPct}
         />
         <StatCard
-          title="Layanan Poliklinik"
+          title="SEDANG CUTI / IZIN"
+          value={leaveDoctorsCount}
+          inlineBadge="Terjadwal"
+          inlineBadgeTone="gold"
+          subtitle="Pengganti telah diatur"
+          icon={CalendarOff}
+          tone="gold"
+        />
+        <StatCard
+          title="LAYANAN TERSEDIA"
           value={services.length}
-          subtitle="Unit pelayanan klinik terdaftar"
-          icon={Building2}
+          inlineBadge={`${activeServicesCount} Poliklinik`}
+          inlineBadgeTone="blue"
+          subtitle="Umum, Gigi, Anak, Kandungan"
+          icon={BriefcaseMedical}
           tone="blue"
         />
         <StatCard
-          title="Poliklinik Aktif"
-          value={activeServicesCount}
-          subtitle="Menerima pendaftaran & antrean"
-          icon={Building2}
-          tone="gold"
+          variant="dark"
+          title="VALIDITAS SIP AKTIF"
+          value={`${validSipPct}%`}
+          subtitle="Semua izin praktik terverifikasi"
+          icon={ShieldCheck}
         />
       </div>
 
       {error && <ErrorBanner message={error} onRetry={loadData} />}
 
       {feedback && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="rounded-xl border border-[#D6E4FF] bg-[#EEF3FF] px-4 py-3 text-xs font-semibold text-[#0F3567]">
           {feedback}
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-        <div className="mb-5 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-4">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('doctors')
-              setStatusFilter('ALL')
-            }}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
-              activeTab === 'doctors'
-                ? 'bg-[#103766] text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            Data Dokter ({doctors.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('services')
-              setStatusFilter('ALL')
-              setSpecialtyFilter('ALL')
-            }}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
-              activeTab === 'services'
-                ? 'bg-[#103766] text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            Data Layanan Poliklinik ({services.length})
-          </button>
-        </div>
-
-        <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-4">
-          <div className="relative md:col-span-2">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 bg-[#F4F7FC] px-4 pt-3 pb-3 sm:flex-row sm:items-center sm:px-5 sm:pb-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('doctors')
+                setStatusFilter('ALL')
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all sm:rounded-b-none ${
                 activeTab === 'doctors'
-                  ? 'Cari nama dokter, spesialisasi, atau nomor SIP...'
-                  : 'Cari nama poliklinik, kode poli, atau deskripsi...'
-              }
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#103766] focus:bg-white focus:outline-none"
-            />
+                  ? 'bg-white text-[#0F3567] shadow-xs'
+                  : 'text-slate-500 hover:text-[#0F3567]'
+              }`}
+            >
+              <Stethoscope className="h-4 w-4 text-[#1D5FAD]" />
+              <span>Data Dokter</span>
+              <span className="rounded-full bg-[#EBF2FF] px-2 py-0.5 text-[11px] font-bold text-[#1D5FAD]">
+                {doctors.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('services')
+                setStatusFilter('ALL')
+                setSpecialtyFilter('ALL')
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all sm:rounded-b-none ${
+                activeTab === 'services'
+                  ? 'bg-white text-[#0F3567] shadow-xs'
+                  : 'text-slate-500 hover:text-[#0F3567]'
+              }`}
+            >
+              <BriefcaseMedical className="h-4 w-4 text-[#1D5FAD]" />
+              <span>Data Layanan Poliklinik</span>
+              <span className="rounded-full bg-[#EBF2FF] px-2 py-0.5 text-[11px] font-bold text-[#1D5FAD]">
+                {services.length}
+              </span>
+            </button>
           </div>
 
-          {activeTab === 'doctors' && (
-            <select
-              value={specialtyFilter}
-              onChange={(e) => setSpecialtyFilter(e.target.value)}
-              aria-label="Filter spesialisasi dokter"
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-[#103766] focus:bg-white focus:outline-none"
-            >
-              <option value="ALL">Semua Spesialisasi</option>
-              {specialties.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter status"
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-[#103766] focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">Semua Status</option>
-            <option value="Aktif">Aktif</option>
-            {activeTab === 'doctors' && <option value="Cuti">Cuti</option>}
-            <option value="Nonaktif">Nonaktif</option>
-          </select>
+          <div className="sm:pb-2.5">
+            {activeTab === 'doctors' ? (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Plus}
+                onClick={() => {
+                  setEditingDoctor(null)
+                  setDoctorFormOpen(true)
+                }}
+              >
+                Tambah Dokter
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Plus}
+                onClick={() => {
+                  setEditingService(null)
+                  setServiceFormOpen(true)
+                }}
+              >
+                Tambah Layanan
+              </Button>
+            )}
+          </div>
         </div>
 
-        {loading && doctors.length === 0 ? (
-          <LoadingState message="Memuat data dokter dan layanan poliklinik..." rows={4} />
-        ) : activeTab === 'doctors' ? (
-          filteredDoctors.length === 0 ? (
+        <div className="p-5">
+          <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-4">
+            <div className="relative md:col-span-2">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  activeTab === 'doctors'
+                    ? 'Cari nama dokter atau nomor SIP...'
+                    : 'Cari nama poliklinik, kode poli, atau deskripsi...'
+                }
+                className="w-full rounded-xl border border-transparent bg-[#F4F7FC] py-2.5 pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            {activeTab === 'doctors' && (
+              <select
+                value={specialtyFilter}
+                onChange={(e) => setSpecialtyFilter(e.target.value)}
+                aria-label="Filter spesialisasi dokter"
+                className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#0F3567] focus:border-[#0F3567] focus:outline-none"
+              >
+                <option value="ALL">Semua Spesialisasi</option>
+                {specialties.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter status"
+              className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#0F3567] focus:border-[#0F3567] focus:outline-none"
+            >
+              <option value="ALL">Semua Status</option>
+              <option value="Aktif">Aktif</option>
+              {activeTab === 'doctors' && <option value="Cuti">Cuti</option>}
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+          </div>
+
+          {loading && doctors.length === 0 ? (
+            <LoadingState message="Memuat data dokter dan layanan poliklinik..." rows={4} />
+          ) : activeTab === 'doctors' ? (
+            filteredDoctors.length === 0 ? (
+              <EmptyState
+                title="Data dokter tidak ditemukan"
+                description="Coba ubah filter spesialisasi, status, atau kata kunci pencarian Anda."
+                actionLabel="Reset Filter"
+                onAction={() => {
+                  setSearchQuery('')
+                  setStatusFilter('ALL')
+                  setSpecialtyFilter('ALL')
+                }}
+              />
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[800px] text-left text-sm">
+                    <thead>
+                      <tr className="bg-[#F4F7FC] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <th className="rounded-l-xl px-4 py-3">Foto &amp; Nama Dokter</th>
+                        <th className="px-4 py-3">Spesialisasi / Poli</th>
+                        <th className="px-4 py-3">Nomor SIP</th>
+                        <th className="px-4 py-3">Hari Praktik</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="rounded-r-xl px-4 py-3 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredDoctors.map((doc) => (
+                        <tr key={doc.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-4">
+                            <div className="flex items-center gap-3">
+                              {doc.photoUrl ? (
+                                <img
+                                  src={doc.photoUrl}
+                                  alt={doc.name}
+                                  className="h-10 w-10 rounded-full object-cover ring-2 ring-[#EEF3FF]"
+                                />
+                              ) : (
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DBEAFE] text-xs font-extrabold text-[#0F3567]">
+                                  {getInitials(doc.name)}
+                                </div>
+                              )}
+                              <div>
+                                <p className="font-bold text-[#0F3567]">{doc.name}</p>
+                                <p className="text-xs text-slate-500">{doc.specialty}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-4">
+                            <span className="inline-flex rounded-lg bg-[#EEF3FF] px-2.5 py-1 text-xs font-semibold text-[#174985]">
+                              {doc.clinicName}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 font-mono text-xs text-slate-600">
+                            {doc.sipNumber}
+                          </td>
+                          <td className="px-4 py-4 text-xs">
+                            <p className="font-semibold text-[#0F3567]">
+                              {doc.practiceDays.join(', ')}
+                            </p>
+                            <p className="text-slate-500">{doc.practiceHours} WIB</p>
+                          </td>
+                          <td className="px-4 py-4">
+                            <Badge status={doc.status} dot>
+                              {doc.status}
+                            </Badge>
+                          </td>
+                          <td className="px-4 py-4 text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setViewingDoctor(doc)}
+                                title="Lihat Detail"
+                                aria-label={`Lihat detail ${doc.name}`}
+                                className="rounded-lg p-2 text-[#1D5FAD] transition-colors hover:bg-[#EEF3FF]"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingDoctor(doc)
+                                  setDoctorFormOpen(true)
+                                }}
+                                title="Edit Dokter"
+                                aria-label={`Edit ${doc.name}`}
+                                className="rounded-lg p-2 text-[#0F3567] transition-colors hover:bg-[#EEF3FF]"
+                              >
+                                <Edit3 className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget({ type: 'doctor', item: doc })}
+                                title="Hapus Dokter"
+                                aria-label={`Hapus ${doc.name}`}
+                                className="rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="mt-4 border-t border-slate-100 pt-3.5">
+                  <p className="text-xs text-slate-500">
+                    Menampilkan <span className="font-semibold text-slate-800">{filteredDoctors.length}</span> dari{' '}
+                    <span className="font-semibold text-slate-800">{doctors.length}</span> data dokter
+                  </p>
+                </div>
+              </>
+            )
+          ) : filteredServices.length === 0 ? (
             <EmptyState
-              title="Data dokter tidak ditemukan"
-              description="Coba ubah filter spesialisasi, status, atau kata kunci pencarian Anda."
+              title="Layanan poliklinik tidak ditemukan"
+              description="Tidak ada layanan poliklinik yang cocok dengan filter atau pencarian saat ini."
               actionLabel="Reset Filter"
               onAction={() => {
                 setSearchQuery('')
                 setStatusFilter('ALL')
-                setSpecialtyFilter('ALL')
               }}
             />
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[800px] text-left text-sm">
+                <table className="w-full min-w-[780px] text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      <th className="pb-3 pr-4">Foto & Nama Dokter</th>
-                      <th className="pb-3 pr-4">Spesialisasi / Poli</th>
-                      <th className="pb-3 pr-4">Nomor SIP</th>
-                      <th className="pb-3 pr-4">Hari Praktik</th>
-                      <th className="pb-3 pr-4">Status</th>
-                      <th className="pb-3 text-right">Aksi</th>
+                    <tr className="bg-[#F4F7FC] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="rounded-l-xl px-4 py-3">Kode Poli</th>
+                      <th className="px-4 py-3">Nama Layanan Poliklinik</th>
+                      <th className="px-4 py-3">Estimasi Biaya</th>
+                      <th className="px-4 py-3">Kuota Harian</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="rounded-r-xl px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredDoctors.map((doc) => (
-                      <tr key={doc.id} className="hover:bg-slate-50/80">
-                        <td className="py-3.5 pr-4">
-                          <div className="flex items-center gap-3">
-                            {doc.photoUrl ? (
-                              <img
-                                src={doc.photoUrl}
-                                alt={doc.name}
-                                className="h-10 w-10 rounded-xl object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#103766]/10 text-xs font-bold text-[#103766]">
-                                {getInitials(doc.name)}
-                              </div>
-                            )}
-                            <div>
-                              <p className="font-semibold text-slate-900">{doc.name}</p>
-                              <p className="text-xs text-slate-500">{doc.practiceHours} WIB</p>
-                            </div>
-                          </div>
+                    {filteredServices.map((srv) => (
+                      <tr key={srv.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-4">
+                          <span className="inline-flex rounded-lg bg-[#0F3567] px-2.5 py-1 text-xs font-bold text-white">
+                            {srv.code}
+                          </span>
                         </td>
-                        <td className="py-3.5 pr-4">
-                          <p className="font-medium text-slate-900">{doc.specialty}</p>
-                          <p className="text-xs text-slate-500">{doc.clinicName}</p>
+                        <td className="px-4 py-4">
+                          <p className="font-bold text-[#0F3567]">{srv.name}</p>
+                          <p className="max-w-xs truncate text-xs text-slate-500">
+                            {srv.description}
+                          </p>
                         </td>
-                        <td className="py-3.5 pr-4 font-mono text-xs text-slate-600">
-                          {doc.sipNumber}
+                        <td className="px-4 py-4 font-bold text-[#0F3567]">
+                          {formatCurrency(srv.fee)}
                         </td>
-                        <td className="py-3.5 pr-4 text-xs text-slate-700">
-                          {doc.practiceDays.join(', ')}
+                        <td className="px-4 py-4 text-slate-700">
+                          <span className="font-bold text-[#0F3567]">{srv.dailyQuota}</span>{' '}
+                          pasien/hari
                         </td>
-                        <td className="py-3.5 pr-4">
-                          <Badge status={doc.status} dot>
-                            {doc.status}
+                        <td className="px-4 py-4">
+                          <Badge status={srv.status} dot>
+                            {srv.status}
                           </Badge>
                         </td>
-                        <td className="py-3.5 text-right">
+                        <td className="px-4 py-4 text-right">
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => setViewingDoctor(doc)}
+                              onClick={() => setViewingService(srv)}
                               title="Lihat Detail"
-                              aria-label={`Lihat detail ${doc.name}`}
-                              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#103766]"
+                              aria-label={`Lihat detail ${srv.name}`}
+                              className="rounded-lg p-2 text-[#1D5FAD] transition-colors hover:bg-[#EEF3FF]"
                             >
                               <Eye className="h-4 w-4" />
                             </button>
                             <button
                               type="button"
                               onClick={() => {
-                                setEditingDoctor(doc)
-                                setDoctorFormOpen(true)
+                                setEditingService(srv)
+                                setServiceFormOpen(true)
                               }}
-                              title="Edit Dokter"
-                              aria-label={`Edit ${doc.name}`}
-                              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                              title="Edit Layanan"
+                              aria-label={`Edit ${srv.name}`}
+                              className="rounded-lg p-2 text-[#0F3567] transition-colors hover:bg-[#EEF3FF]"
                             >
                               <Edit3 className="h-4 w-4" />
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeleteTarget({ type: 'doctor', item: doc })}
-                              title="Hapus Dokter"
-                              aria-label={`Hapus ${doc.name}`}
-                              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                              onClick={() => setDeleteTarget({ type: 'service', item: srv })}
+                              title="Hapus Layanan"
+                              aria-label={`Hapus ${srv.name}`}
+                              className="rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -447,106 +574,14 @@ export function DoctorsServicesPage() {
               </div>
               <div className="mt-4 border-t border-slate-100 pt-3.5">
                 <p className="text-xs text-slate-500">
-                  Menampilkan <span className="font-semibold text-slate-800">{filteredDoctors.length}</span> dari{' '}
-                  <span className="font-semibold text-slate-800">{doctors.length}</span> data dokter
+                  Menampilkan <span className="font-semibold text-slate-800">{filteredServices.length}</span> dari{' '}
+                  <span className="font-semibold text-slate-800">{services.length}</span> layanan
+                  poliklinik
                 </p>
               </div>
             </>
-          )
-        ) : filteredServices.length === 0 ? (
-          <EmptyState
-            title="Layanan poliklinik tidak ditemukan"
-            description="Tidak ada layanan poliklinik yang cocok dengan filter atau pencarian saat ini."
-            actionLabel="Reset Filter"
-            onAction={() => {
-              setSearchQuery('')
-              setStatusFilter('ALL')
-            }}
-          />
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="pb-3 pr-4">Kode Poli</th>
-                    <th className="pb-3 pr-4">Nama Layanan Poliklinik</th>
-                    <th className="pb-3 pr-4">Estimasi Biaya</th>
-                    <th className="pb-3 pr-4">Kuota Harian</th>
-                    <th className="pb-3 pr-4">Status</th>
-                    <th className="pb-3 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredServices.map((srv) => (
-                    <tr key={srv.id} className="hover:bg-slate-50/80">
-                      <td className="py-3.5 pr-4">
-                        <span className="inline-flex rounded-lg bg-[#103766] px-2.5 py-1 text-xs font-bold text-white">
-                          {srv.code}
-                        </span>
-                      </td>
-                      <td className="py-3.5 pr-4">
-                        <p className="font-semibold text-slate-900">{srv.name}</p>
-                        <p className="max-w-xs truncate text-xs text-slate-500">{srv.description}</p>
-                      </td>
-                      <td className="py-3.5 pr-4 font-semibold text-[#103766]">
-                        {formatCurrency(srv.fee)}
-                      </td>
-                      <td className="py-3.5 pr-4 text-slate-700">
-                        <span className="font-semibold">{srv.dailyQuota}</span> pasien/hari
-                      </td>
-                      <td className="py-3.5 pr-4">
-                        <Badge status={srv.status} dot>
-                          {srv.status}
-                        </Badge>
-                      </td>
-                      <td className="py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setViewingService(srv)}
-                            title="Lihat Detail"
-                            aria-label={`Lihat detail ${srv.name}`}
-                            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#103766]"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingService(srv)
-                              setServiceFormOpen(true)
-                            }}
-                            title="Edit Layanan"
-                            aria-label={`Edit ${srv.name}`}
-                            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
-                          >
-                            <Edit3 className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget({ type: 'service', item: srv })}
-                            title="Hapus Layanan"
-                            aria-label={`Hapus ${srv.name}`}
-                            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-4 border-t border-slate-100 pt-3.5">
-              <p className="text-xs text-slate-500">
-                Menampilkan <span className="font-semibold text-slate-800">{filteredServices.length}</span> dari{' '}
-                <span className="font-semibold text-slate-800">{services.length}</span> layanan poliklinik
-              </p>
-            </div>
-          </>
-        )}
+          )}
+        </div>
       </div>
 
       <DoctorFormModal
