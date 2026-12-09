@@ -218,38 +218,12 @@ export function PatientProfilePage() {
     setCurrentPage(1)
   }
 
-  const activeBreadcrumbLabel =
-    activeTab === 'password'
-      ? 'Ubah Kata Sandi'
-      : activeTab === 'riwayat'
-        ? 'Riwayat Reservasi'
-        : ''
-
   return (
     <div className="w-full bg-[#F4F7FB] px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <nav className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-              <Link to="/dokter" className="hover:text-[#0F3567]">
-                Direktori Dokter
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-              <span
-                className={
-                  activeBreadcrumbLabel ? 'text-slate-500' : 'font-bold text-[#0F3567]'
-                }
-              >
-                Profil &amp; Pengaturan Akun
-              </span>
-              {activeBreadcrumbLabel && (
-                <>
-                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="font-bold text-[#0F3567]">{activeBreadcrumbLabel}</span>
-                </>
-              )}
-            </nav>
-            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F3567] sm:text-3xl">
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#0F3567] sm:text-3xl">
               Profil &amp; Pengaturan Akun Pasien
             </h1>
             <p className="mt-1 text-xs text-slate-500 sm:text-sm">

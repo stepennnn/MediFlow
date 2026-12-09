@@ -10,7 +10,6 @@ import {
   History,
   IdCard,
   Info,
-  Printer,
   QrCode,
   Ticket,
   UserRound,
@@ -329,15 +328,6 @@ export function PatientTicketPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              variant="softBlue"
-              size="md"
-              icon={Printer}
-              onClick={() => window.print()}
-              className="font-bold"
-            >
-              Cetak Tiket
-            </Button>
             <Button
               variant="primary"
               size="md"

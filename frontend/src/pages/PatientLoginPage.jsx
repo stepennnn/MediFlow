@@ -26,7 +26,7 @@ export function PatientLoginPage() {
   )
 
   if (isPatientAuthenticated) {
-    return <Navigate to="/reservasi" replace />
+    return <Navigate to="/dokter" replace />
   }
 
   const handleSubmit = async (event) => {
@@ -42,7 +42,7 @@ export function PatientLoginPage() {
     setLoading(true)
     try {
       await login({ email, password, remember })
-      navigate('/reservasi', { replace: true })
+      navigate('/dokter', { replace: true })
     } catch (err) {
       setError(err.message || 'Gagal masuk ke portal pasien.')
     } finally {

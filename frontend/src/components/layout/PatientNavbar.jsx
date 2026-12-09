@@ -90,12 +90,14 @@ export function PatientNavbar() {
         )}
 
         <div className="hidden items-center gap-4 md:flex">
-          <Link
-            to={isStaffAuthenticated ? '/dashboard' : '/petugas/login'}
-            className="text-xs font-bold text-[#1D5FAD] transition-colors hover:text-[#0F3567]"
-          >
-            Portal Petugas
-          </Link>
+          {!isPatientAuthenticated && !isAuthPage && (
+            <Link
+              to={isStaffAuthenticated ? '/dashboard' : '/petugas/login'}
+              className="text-xs font-bold text-[#1D5FAD] transition-colors hover:text-[#0F3567]"
+            >
+              Portal Petugas
+            </Link>
+          )}
 
           {isPatientAuthenticated ? (
             <div className="flex items-center gap-2">
@@ -193,13 +195,15 @@ export function PatientNavbar() {
 
             <div className="my-2 border-t border-slate-100" />
 
-            <Link
-              to={isStaffAuthenticated ? '/dashboard' : '/petugas/login'}
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2 text-sm font-bold text-[#1D5FAD] hover:bg-[#F4F7FC]"
-            >
-              Portal Petugas
-            </Link>
+            {!isPatientAuthenticated && !isAuthPage && (
+              <Link
+                to={isStaffAuthenticated ? '/dashboard' : '/petugas/login'}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2 text-sm font-bold text-[#1D5FAD] hover:bg-[#F4F7FC]"
+              >
+                Portal Petugas
+              </Link>
+            )}
 
             {isPatientAuthenticated ? (
               <div className="flex items-center justify-between gap-2 pt-1">

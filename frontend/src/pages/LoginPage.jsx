@@ -12,13 +12,6 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { useAuth } from '../context/useAuth'
 
-const TOP_NAV_LINKS = [
-  { label: 'Beranda', to: '/' },
-  { label: 'Layanan', to: '/#layanan' },
-  { label: 'Dokter', to: '/dokter' },
-  { label: 'Cek Antrean', to: '/antrean' },
-]
-
 export function LoginPage() {
   const { isAuthenticated, login } = useAuth()
   const navigate = useNavigate()
@@ -66,40 +59,14 @@ export function LoginPage() {
             </Link>
           </div>
 
-          <nav className="hidden items-center gap-7 md:flex">
-            {TOP_NAV_LINKS.map((item) => (
-              <Link
-                key={item.label}
-                to={item.to}
-                className="text-xs font-semibold text-slate-700 transition-colors hover:text-[#0F3567]"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
           <div className="flex items-center gap-3 sm:gap-4">
-            <span className="hidden text-xs font-bold text-[#1D5FAD] sm:inline-flex">
-              Portal Petugas
-            </span>
-            <Link
-              to="/login"
-              className="hidden text-xs font-semibold text-slate-700 hover:text-[#0F3567] sm:inline-flex"
-            >
-              Masuk Pasien
-            </Link>
-            <Link to="/register">
-              <Button variant="primary" size="sm">
-                Daftar
-              </Button>
-            </Link>
-            <Link
-              to="/login"
-              aria-label="Akun"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0F3567] text-white transition-colors hover:bg-[#0c2b52]"
+            <span className="text-xs font-bold text-[#1D5FAD]">Portal Petugas</span>
+            <span
+              aria-label="Akun Petugas"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0F3567] text-white"
             >
               <UserRound className="h-4 w-4" />
-            </Link>
+            </span>
           </div>
         </div>
       </header>

@@ -20,7 +20,7 @@ import { ErrorBanner } from '../components/common/ErrorBanner'
 import { LoadingState } from '../components/common/LoadingState'
 import { usePatientAuth } from '../context/usePatientAuth'
 import { patientPortalService } from '../services/patientPortalService'
-import { formatCurrency, formatDate, getInitials } from '../utils/formatters'
+import { formatDate, getInitials } from '../utils/formatters'
 
 const STEPS = [
   { id: 1, title: 'Pilih Poli & Layanan', short: 'LANGKAH 1' },
@@ -44,7 +44,7 @@ export function PatientReservationPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  const [step, setStep] = useState(preselectedDoctor ? 3 : 2)
+  const [step, setStep] = useState(1)
   const [selectedClinicId, setSelectedClinicId] = useState(preselectedClinic)
   const [selectedDoctorId, setSelectedDoctorId] = useState(preselectedDoctor || 'PDOK-01')
   const [selectedDate, setSelectedDate] = useState('2026-12-08')
@@ -190,8 +190,6 @@ export function PatientReservationPage() {
     )
   }
 
-  const feeAmount = selectedDoctor?.fee || selectedClinic?.fee || 250000
-
   return (
     <div className="w-full bg-[#F4F7FB] px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
@@ -305,9 +303,6 @@ export function PatientReservationPage() {
                         <div className="flex items-center justify-between gap-2">
                           <span className="rounded-lg bg-[#0B2C5A] px-2.5 py-0.5 text-[11px] font-bold text-white">
                             {clinic.code}
-                          </span>
-                          <span className="text-xs font-extrabold text-[#0F3567]">
-                            {formatCurrency(clinic.fee)}
                           </span>
                         </div>
                         <h3 className="mt-3 text-sm font-extrabold text-[#0F3567]">
@@ -641,28 +636,7 @@ export function PatientReservationPage() {
                 </div>
               </div>
 
-              <div className="mt-4 space-y-2 border-t border-slate-100 pt-3.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Jasa Konsultasi Spesialis</span>
-                  <span className="font-bold text-[#0F3567]">{formatCurrency(feeAmount)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Biaya Administrasi &amp; Antrean</span>
-                  <span className="font-bold text-[#1D5FAD]">Termasuk (Gratis)</span>
-                </div>
-                <div className="flex justify-between pt-1 text-sm">
-                  <span className="font-extrabold text-[#0F3567]">Total Estimasi</span>
-                  <span className="font-extrabold text-[#0F3567]">
-                    {formatCurrency(feeAmount)}
-                  </span>
-                </div>
-                <p className="text-[10px] italic text-slate-400">
-                  *Biaya tindakan, laboratorium, atau obat farmasi belum termasuk dan dibayarkan di
-                  kasir klinik.
-                </p>
-              </div>
-
-              <label className="mt-4 flex cursor-pointer items-start gap-2 text-[11px] text-slate-600">
+              <label className="mt-4 flex cursor-pointer items-start gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-600">
                 <input
                   type="checkbox"
                   checked={agreed}
