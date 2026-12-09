@@ -287,7 +287,7 @@ export function LoginPage() {
           </div>
 
           <div className="mt-5 flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500 sm:flex-row">
-            <p>© 2025 MediFlow Healthcare Systems. Seluruh Hak Cipta Dilindungi.</p>
+            <p>© 2026 MediFlow Healthcare Systems. Seluruh Hak Cipta Dilindungi.</p>
             <div className="flex flex-wrap items-center gap-5">
               <button
                 type="button"
