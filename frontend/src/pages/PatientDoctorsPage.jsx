@@ -70,10 +70,16 @@ export function PatientDoctorsPage() {
     })
   }, [doctors, searchQuery, selectedChip])
 
-  const handleBookDoctor = (doc) => {
-    navigate(`/reservasi?poli=${doc.clinicId}&dokter=${doc.id}`, {
-      state: { clinicId: doc.clinicId, doctorId: doc.id },
-    })
+  const handleReserve = () => {
+    const matchedClinic =
+      selectedChip !== 'Semua' ? clinics.find((c) => c.name === selectedChip) : null
+    if (matchedClinic) {
+      navigate(`/reservasi?poli=${matchedClinic.id}`, {
+        state: { clinicId: matchedClinic.id },
+      })
+      return
+    }
+    navigate('/reservasi')
   }
 
   return (
@@ -130,19 +136,15 @@ export function PatientDoctorsPage() {
             </div>
 
             <div className="md:col-span-3">
-              <select
-                value={selectedChip}
-                onChange={(e) => setSelectedChip(e.target.value)}
-                aria-label="Filter poliklinik"
-                className="w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3.5 py-2.5 text-sm font-bold text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
+              <Button
+                variant="primary"
+                size="lg"
+                iconRight={ArrowRight}
+                onClick={handleReserve}
+                className="w-full font-bold"
               >
-                <option value="Semua">Semua Poliklinik</option>
-                {clinics.map((clinic) => (
-                  <option key={clinic.id} value={clinic.name}>
-                    {clinic.name}
-                  </option>
-                ))}
-              </select>
+                Buat Reservasi
+              </Button>
             </div>
           </div>
 
@@ -237,21 +239,6 @@ export function PatientDoctorsPage() {
                     <span className="text-xs text-slate-500">
                       Ruang Konsultasi <strong className="text-[#0F3567]">{doc.room}</strong>
                     </span>
-                    {isFull ? (
-                      <Button variant="secondary" size="sm" disabled className="font-bold">
-                        Kuota Penuh
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        iconRight={ArrowRight}
-                        onClick={() => handleBookDoctor(doc)}
-                        className="font-bold"
-                      >
-                        Buat Reservasi
-                      </Button>
-                    )}
                   </div>
                 </div>
               )
