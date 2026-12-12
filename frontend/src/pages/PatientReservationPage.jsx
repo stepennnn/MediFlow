@@ -58,27 +58,48 @@ export function PatientReservationPage() {
     let active = true
     Promise.all([patientPortalService.getClinics(), patientPortalService.getDoctors()])
       .then(([clinicData, doctorData]) => {
-        if (!active) return
-        setClinics(clinicData)
-        setDoctors(doctorData)
+  if (!active) return
 
-        const targetDoc =
-          doctorData.find((d) => d.id === preselectedDoctor && d.remainingQuota > 0) ||
-          doctorData.find((d) => d.clinicId === preselectedClinic && d.remainingQuota > 0) ||
-          doctorData.find((d) => d.remainingQuota > 0)
+  const normalizedDoctors = (
+  Array.isArray(doctorData) ? doctorData : doctorData.doctors || []
+).map((doctor) => ({
+  ...doctor,
+  clinicId: doctor.clinic_id,
+  remainingQuota: doctor.remaining_quota,
+  totalQuota: doctor.total_quota,
+  scheduleDays: doctor.schedule_days,
+  scheduleHours: doctor.schedule_hours,
+}))
 
-        if (targetDoc) {
-          setSelectedClinicId(targetDoc.clinicId)
-          setSelectedDoctorId(targetDoc.id)
-          if (targetDoc.sessions?.[0]) {
-            setSelectedSessionId(targetDoc.sessions[0].id)
-          }
-        }
-      })
-      .catch((err) => {
-        if (!active) return
-        setError(err.message || 'Gagal memuat data poliklinik dan dokter.')
-      })
+const normalizedClinics = (
+  Array.isArray(clinicData) ? clinicData : clinicData.clinics || []
+).map((clinic) => ({
+  ...clinic,
+  code: clinic.clinic_code,
+  shortDesc: clinic.short_description,
+}))
+
+setDoctors(normalizedDoctors)
+setClinics(normalizedClinics)
+
+  const targetDoc =
+    normalizedDoctors.find(
+      (d) => d.id === preselectedDoctor && d.remainingQuota > 0
+    ) ||
+    normalizedDoctors.find(
+      (d) => d.clinicId === preselectedClinic && d.remainingQuota > 0
+    ) ||
+    normalizedDoctors.find((d) => d.remainingQuota > 0)
+
+  if (targetDoc) {
+    setSelectedClinicId(targetDoc.clinicId)
+    setSelectedDoctorId(targetDoc.id)
+
+    if (targetDoc.sessions?.[0]) {
+      setSelectedSessionId(targetDoc.sessions[0].id)
+    }
+  }
+})
       .finally(() => {
         if (active) setLoading(false)
       })
@@ -88,18 +109,22 @@ export function PatientReservationPage() {
   }, [preselectedClinic, preselectedDoctor])
 
   const selectedClinic = useMemo(
-    () => clinics.find((c) => c.id === selectedClinicId) || clinics[0] || null,
-    [clinics, selectedClinicId]
-  )
+  () => (Array.isArray(clinics) ? clinics : []).find(
+    (clinic) => String(clinic.id) === String(selectedClinicId)
+  ),
+  [clinics, selectedClinicId]
+)
 
   const clinicDoctors = useMemo(
-    () => doctors.filter((d) => d.clinicId === selectedClinicId),
-    [doctors, selectedClinicId]
-  )
+  () => doctors.filter(
+    (d) => String(d.clinicId) === String(selectedClinicId)
+  ),
+  [doctors, selectedClinicId]
+)
 
   const selectedDoctor = useMemo(
     () =>
-      doctors.find((d) => d.id === selectedDoctorId) ||
+      doctors.find((d) => String(d.id) === String(selectedDoctorId)) ||
       clinicDoctors.find((d) => d.remainingQuota > 0) ||
       clinicDoctors[0] ||
       null,
@@ -160,13 +185,13 @@ export function PatientReservationPage() {
     setSubmitting(true)
     try {
       const created = await patientPortalService.createReservation({
-        clinicId: selectedClinic.id,
+        clinicId: selectedClinic.clinic_code,
         clinicName: selectedClinic.name,
-        doctorId: selectedDoctor.id,
+        doctorId: selectedDoctor.doctor_code,
         doctorName: selectedDoctor.name,
         date: selectedDate,
         sessionLabel: selectedSession.label,
-        timeSlot: selectedSession.time,
+        timeSlot: selectedSession.hours,
         patientName,
         mrn: patient?.mrn || 'MF-88219',
         phone: patientPhone,
@@ -625,7 +650,7 @@ export function PatientReservationPage() {
                 <div className="flex justify-between gap-3">
                   <span className="text-slate-500">Sesi Praktik:</span>
                   <span className="text-right font-bold text-[#0F3567]">
-                    {selectedSession ? `${selectedSession.time}` : '-'}
+                    {selectedSession ? selectedSession.hours : '-'}
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">

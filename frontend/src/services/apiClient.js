@@ -33,8 +33,12 @@ export function simulateDelay(ms = 240) {
   })
 }
 
-export async function httpRequest(endpoint, options = {}) {
-  const token = localStorage.getItem('mediflow_staff_token') || sessionStorage.getItem('mediflow_staff_token')
+
+async function sendRequest(endpoint, options, tokenKey) {
+  const token =
+    localStorage.getItem(tokenKey) ||
+    sessionStorage.getItem(tokenKey)
+
   const headers = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -49,9 +53,19 @@ export async function httpRequest(endpoint, options = {}) {
 
   if (!response.ok) {
     const errorPayload = await response.json().catch(() => ({}))
-    throw new Error(errorPayload.message || `Permintaan gagal dengan status ${response.status}`)
+    throw new Error(
+      errorPayload.message || `Permintaan gagal dengan status ${response.status}`
+    )
   }
 
   if (response.status === 204) return null
   return response.json()
+}
+
+export function httpRequest(endpoint, options = {}) {
+  return sendRequest(endpoint, options, 'mediflow_staff_token')
+}
+
+export function patientHttpRequest(endpoint, options = {}) {
+  return sendRequest(endpoint, options, 'mediflow_patient_token')
 }

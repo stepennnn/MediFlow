@@ -27,6 +27,7 @@ export function PatientRegisterPage() {
     name: '',
     email: '',
     password: '',
+    password_confirmation: '',
     phone: '',
     birthDate: '',
     gender: 'Laki-laki',
@@ -63,7 +64,10 @@ export function PatientRegisterPage() {
 
     setLoading(true)
     try {
-      await register(form)
+      await register({
+  ...form,
+  birth_date: form.birthDate,
+})
       navigate('/login', {
         replace: true,
         state: { registeredSuccess: true, registeredEmail: form.email },
@@ -238,6 +242,25 @@ export function PatientRegisterPage() {
                       </button>
                     </div>
                   </div>
+
+                  <div>
+  <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
+    Konfirmasi Password
+  </label>
+  <input
+    type="password"
+    name="password_confirmation"
+    value={form.password_confirmation}
+    onChange={(e) =>
+      setForm((prev) => ({
+        ...prev,
+        password_confirmation: e.target.value,
+      }))
+    }
+    placeholder="Ulangi kata sandi"
+    className="w-full rounded-xl border border-transparent bg-[#F1F5FA] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+  />
+</div>
 
                   <div>
                     <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">

@@ -40,27 +40,25 @@ export function PatientQueuePage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    let active = true
-    Promise.all([
-      patientPortalService.getLiveQueuePanels(),
-      patientPortalService.lookupBookingQueue('#MF-992014'),
-    ])
-      .then(([panelList, initialResult]) => {
-        if (!active) return
-        setPanels(panelList)
-        setSearchResult(initialResult)
-      })
-      .catch((err) => {
-        if (!active) return
-        setError(err.message || 'Gagal memuat panel antrean klinik.')
-      })
-      .finally(() => {
-        if (active) setPanelsLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
+  let active = true
+
+  patientPortalService.getLiveQueuePanels()
+    .then((panelList) => {
+      if (!active) return
+      setPanels(panelList)
+    })
+    .catch((err) => {
+      if (!active) return
+      setError(err.message || 'Gagal memuat panel antrean klinik.')
+    })
+    .finally(() => {
+      if (active) setPanelsLoading(false)
+    })
+
+  return () => {
+    active = false
+  }
+}, [])
 
   const handleLookup = async (event) => {
     event.preventDefault()

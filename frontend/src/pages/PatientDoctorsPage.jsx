@@ -36,8 +36,18 @@ export function PatientDoctorsPage() {
     Promise.all([patientPortalService.getDoctors(), patientPortalService.getClinics()])
       .then(([doctorData, clinicData]) => {
         if (!active) return
-        setDoctors(doctorData)
-        setClinics(clinicData)
+setDoctors(
+  (Array.isArray(doctorData) ? doctorData : doctorData.doctors || []).map((doctor) => ({
+    ...doctor,
+    clinicName: doctor.clinic?.name || '',
+    clinicId: doctor.clinic_id,
+    remainingQuota: doctor.remaining_quota,
+    totalQuota: doctor.total_quota,
+    scheduleDays: doctor.schedule_days,
+    scheduleHours: doctor.schedule_hours,
+  }))
+)
+        setClinics(Array.isArray(clinicData) ? clinicData : clinicData.clinics || [])
         if (initialPoliParam) {
           const matched = clinicData.find((c) => c.id === initialPoliParam)
           if (matched && FILTER_CHIPS.includes(matched.name)) {
@@ -71,16 +81,24 @@ export function PatientDoctorsPage() {
   }, [doctors, searchQuery, selectedChip])
 
   const handleReserve = () => {
-    const matchedClinic =
-      selectedChip !== 'Semua' ? clinics.find((c) => c.name === selectedChip) : null
-    if (matchedClinic) {
-      navigate(`/reservasi?poli=${matchedClinic.id}`, {
-        state: { clinicId: matchedClinic.id },
-      })
-      return
-    }
-    navigate('/reservasi')
+  const clinicList = Array.isArray(clinics)
+    ? clinics
+    : clinics?.clinics || []
+
+  const matchedClinic =
+    selectedChip !== 'Semua'
+      ? clinicList.find((c) => c.name === selectedChip)
+      : null
+
+  if (matchedClinic) {
+    navigate(`/reservasi?poli=${matchedClinic.id}`, {
+      state: { clinicId: matchedClinic.id },
+    })
+    return
   }
+
+  navigate('/reservasi')
+}
 
   return (
     <div className="w-full bg-[#F4F7FB] px-5 py-8 sm:px-8">

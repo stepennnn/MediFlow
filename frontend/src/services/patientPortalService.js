@@ -6,7 +6,7 @@ import {
   PATIENT_QUEUE_RECORDS,
   PATIENT_RESERVATIONS,
 } from '../data/patientMockData'
-import { USE_MOCK, httpRequest, simulateDelay } from './apiClient'
+import { USE_MOCK, patientHttpRequest, simulateDelay } from './apiClient'
 
 const SESSION_KEY = 'mediflow_patient_session'
 const TOKEN_KEY = 'mediflow_patient_token'
@@ -35,7 +35,7 @@ export const patientPortalService = {
 
   async login({ email, password, remember }) {
     if (!USE_MOCK) {
-      const result = await httpRequest('/patient/login', {
+      const result = await patientHttpRequest('/patient/login', {
         method: 'POST',
         body: JSON.stringify({ email, password, remember }),
       })
@@ -79,7 +79,7 @@ export const patientPortalService = {
 
   async register(payload) {
     if (!USE_MOCK) {
-      const result = await httpRequest('/patient/register', {
+      const result = await patientHttpRequest('/patient/register', {
         method: 'POST',
         body: JSON.stringify(payload),
       })
@@ -126,7 +126,7 @@ export const patientPortalService = {
 
   async logout() {
     if (!USE_MOCK) {
-      await httpRequest('/patient/logout', { method: 'POST' }).catch(() => null)
+      await patientHttpRequest('/patient/logout', { method: 'POST' }).catch(() => null)
     }
     localStorage.removeItem(SESSION_KEY)
     localStorage.removeItem(TOKEN_KEY)
@@ -136,7 +136,7 @@ export const patientPortalService = {
 
   async updateProfile(userId, payload) {
     if (!USE_MOCK) {
-      return httpRequest('/patient/profile', {
+      return patientHttpRequest('/patient/profile', {
         method: 'PUT',
         body: JSON.stringify(payload),
       })
@@ -160,7 +160,7 @@ export const patientPortalService = {
 
   async updatePassword(userId, { currentPassword, newPassword }) {
     if (!USE_MOCK) {
-      return httpRequest('/patient/password', {
+      return patientHttpRequest('/patient/password', {
         method: 'PUT',
         body: JSON.stringify({ currentPassword, newPassword }),
       })
@@ -179,7 +179,7 @@ export const patientPortalService = {
 
   async getClinics() {
     if (!USE_MOCK) {
-      return httpRequest('/public/clinics')
+      return patientHttpRequest('/public/clinics')
     }
     await simulateDelay(160)
     return clone(patientStore.clinics)
@@ -187,7 +187,7 @@ export const patientPortalService = {
 
   async getDoctors() {
     if (!USE_MOCK) {
-      return httpRequest('/public/doctors')
+      return patientHttpRequest('/public/doctors')
     }
     await simulateDelay(200)
     return clone(patientStore.doctors)
@@ -195,7 +195,7 @@ export const patientPortalService = {
 
   async getLiveQueuePanels() {
     if (!USE_MOCK) {
-      return httpRequest('/public/queue/panels')
+      return patientHttpRequest('/public/queue/panels')
     }
     await simulateDelay(180)
     return clone(patientStore.livePanels)
@@ -203,7 +203,7 @@ export const patientPortalService = {
 
   async lookupBookingQueue(code) {
     if (!USE_MOCK) {
-      return httpRequest(`/public/queue/lookup?code=${encodeURIComponent(code)}`)
+      return patientHttpRequest(`/public/queue/lookup?code=${encodeURIComponent(code)}`)
     }
     await simulateDelay(220)
     const clean = String(code || '').trim().replace(/^#/, '').toUpperCase()
@@ -249,7 +249,7 @@ export const patientPortalService = {
 
   async createReservation(payload) {
     if (!USE_MOCK) {
-      return httpRequest('/patient/reservations', {
+      return patientHttpRequest('/patient/reservations', {
         method: 'POST',
         body: JSON.stringify(payload),
       })
@@ -300,7 +300,7 @@ export const patientPortalService = {
 
   async getReservations() {
     if (!USE_MOCK) {
-      return httpRequest('/patient/reservations')
+      return patientHttpRequest('/patient/reservations')
     }
     await simulateDelay(200)
     return clone(patientStore.reservations)
@@ -308,7 +308,7 @@ export const patientPortalService = {
 
   async getTicketByCode(rawCode) {
     if (!USE_MOCK) {
-      return httpRequest(`/patient/tickets/${encodeURIComponent(rawCode)}`)
+      return patientHttpRequest(`/patient/tickets/${encodeURIComponent(rawCode)}`)
     }
     await simulateDelay(180)
     const clean = decodeURIComponent(String(rawCode || '')).replace(/^#/, '').toUpperCase()
