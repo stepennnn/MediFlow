@@ -2,29 +2,53 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Clinic;
 use App\Models\Doctor;
-use App\Models\Schedule;
-use App\Models\Service;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StaffServiceApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_can_list_search_and_filter_services(): void
+    private User $staff;
+
+    protected function setUp(): void
     {
-        Service::create([
-            'name' => 'Poli Umum',
-            'description' => 'Pemeriksaan kesehatan umum',
-            'price' => 85000,
-            'is_active' => true,
+        parent::setUp();
+
+        $this->staff = User::create([
+            'name' => 'Admin Petugas',
+            'email' => 'staff.service@mediflow.id',
+            'password' => 'password123',
+            'role' => 'petugas',
+            'status' => 'Aktif',
         ]);
-        Service::create([
+
+        Sanctum::actingAs($this->staff);
+    }
+
+    public function test_can_list_search_and_filter_clinics_via_services_endpoint(): void
+    {
+        Clinic::create([
+            'clinic_code' => 'POLI-UMUM',
+            'name' => 'Poli Umum',
+            'short_description' => 'Pemeriksaan kesehatan umum',
+            'room' => 'Ruang 101',
+            'fee' => 85000,
+            'daily_quota' => 40,
+            'status' => 'Aktif',
+        ]);
+        Clinic::create([
+            'clinic_code' => 'POLI-MATA',
             'name' => 'Poli Mata',
-            'description' => 'Pemeriksaan refraksi mata',
-            'price' => 165000,
-            'is_active' => false,
+            'short_description' => 'Pemeriksaan mata',
+            'room' => 'Ruang 205',
+            'fee' => 165000,
+            'daily_quota' => 15,
+            'status' => 'Nonaktif',
         ]);
 
         $this->getJson('/api/staff/services')
@@ -35,97 +59,95 @@ class StaffServiceApiTest extends TestCase
         $this->getJson('/api/staff/services?search=Umum')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.name', 'Poli Umum');
+            ->assertJsonPath('data.0.clinic_code', 'POLI-UMUM');
 
-        $this->getJson('/api/staff/services?is_active=false')
+        $this->getJson('/api/staff/services?status=Nonaktif')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.name', 'Poli Mata');
     }
 
-    public function test_can_create_show_update_and_delete_service(): void
+    public function test_can_create_show_update_and_delete_clinic(): void
     {
         $createResponse = $this->postJson('/api/staff/services', [
+            'clinic_code' => 'POLI-JANTUNG',
             'name' => 'Poli Jantung',
-            'description' => 'Pemeriksaan jantung dan EKG',
-            'price' => 250000,
-            'is_active' => true,
+            'short_description' => 'Pemeriksaan jantung dan EKG',
+            'room' => 'Ruang 204',
+            'fee' => 250000,
+            'daily_quota' => 18,
+            'status' => 'Aktif',
         ]);
 
         $createResponse
             ->assertCreated()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.name', 'Poli Jantung')
-            ->assertJsonPath('data.price', 250000)
-            ->assertJsonPath('data.is_active', true);
+            ->assertJsonPath('data.clinic_code', 'POLI-JANTUNG')
+            ->assertJsonPath('data.fee', 250000);
 
-        $serviceId = $createResponse->json('data.id');
+        $clinicId = $createResponse->json('data.id');
 
-        $this->getJson("/api/staff/services/{$serviceId}")
+        $this->getJson("/api/staff/services/{$clinicId}")
             ->assertOk()
-            ->assertJsonPath('data.id', $serviceId)
-            ->assertJsonPath('data.name', 'Poli Jantung');
+            ->assertJsonPath('data.id', $clinicId);
 
-        $this->putJson("/api/staff/services/{$serviceId}", [
+        $this->putJson("/api/staff/services/{$clinicId}", [
             'name' => 'Poli Jantung & Pembuluh Darah',
-            'price' => 275000,
-            'is_active' => false,
+            'fee' => 275000,
+            'status' => 'Nonaktif',
         ])
             ->assertOk()
             ->assertJsonPath('data.name', 'Poli Jantung & Pembuluh Darah')
-            ->assertJsonPath('data.price', 275000)
-            ->assertJsonPath('data.is_active', false);
+            ->assertJsonPath('data.status', 'Nonaktif');
 
-        $this->deleteJson("/api/staff/services/{$serviceId}")
+        $this->deleteJson("/api/staff/services/{$clinicId}")
             ->assertOk()
             ->assertJsonPath('success', true);
 
-        $this->assertDatabaseMissing('services', ['id' => $serviceId]);
+        $this->assertDatabaseMissing('clinics', ['id' => $clinicId]);
     }
 
-    public function test_validates_service_payload(): void
+    public function test_validates_clinic_payload_with_json_envelope(): void
     {
         $this->postJson('/api/staff/services', [
+            'clinic_code' => '',
             'name' => '',
-            'price' => -1000,
+            'fee' => -1000,
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name', 'price']);
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors(['clinic_code', 'name', 'fee']);
     }
 
-    public function test_cannot_delete_service_still_used_by_schedule(): void
+    public function test_cannot_delete_clinic_with_doctors_returns_409(): void
     {
-        $service = Service::create([
+        $clinic = Clinic::create([
+            'clinic_code' => 'POLI-ANAK',
             'name' => 'Poli Anak',
-            'description' => 'Layanan anak',
-            'price' => 175000,
-            'is_active' => true,
-        ]);
-        $doctor = Doctor::create([
-            'name' => 'dr. Farah Aulia, Sp.A',
-            'specialization' => 'Spesialis Anak',
-            'phone' => '0813-5521-4409',
-            'is_active' => true,
-        ]);
-        Schedule::create([
-            'doctor_id' => $doctor->id,
-            'service_id' => $service->id,
-            'practice_date' => '2026-12-14',
-            'start_time' => '08:00:00',
-            'end_time' => '12:00:00',
-            'quota' => 20,
-            'is_active' => true,
+            'fee' => 175000,
+            'daily_quota' => 25,
+            'status' => 'Aktif',
         ]);
 
-        $this->deleteJson("/api/staff/services/{$service->id}")
+        Doctor::create([
+            'doctor_code' => 'PDOK-ANAK-1',
+            'clinic_id' => $clinic->id,
+            'name' => 'dr. Farah Aulia, Sp.A',
+            'specialty' => 'Spesialis Anak',
+            'status' => 'Aktif',
+        ]);
+
+        $this->deleteJson("/api/staff/services/{$clinic->id}")
             ->assertStatus(409)
             ->assertJsonPath('success', false);
 
-        $this->assertDatabaseHas('services', ['id' => $service->id]);
+        $this->assertDatabaseHas('clinics', ['id' => $clinic->id]);
     }
 
-    public function test_returns_404_when_service_not_found(): void
+    public function test_returns_404_envelope_when_clinic_not_found(): void
     {
-        $this->getJson('/api/staff/services/99999')->assertNotFound();
+        $this->getJson('/api/staff/services/99999')
+            ->assertNotFound()
+            ->assertJsonPath('success', false);
     }
 }

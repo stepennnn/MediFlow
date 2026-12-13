@@ -16,134 +16,148 @@ class ScheduleController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Schedule::query()->with(['doctor', 'service']);
+        $query = Schedule::query()->with(['doctor', 'clinic']);
 
         if ($request->filled('search')) {
             $search = trim((string) $request->query('search'));
             $query->where(function ($builder) use ($search): void {
                 $builder
-                    ->whereHas('doctor', function ($doctorQuery) use ($search): void {
+                    ->where('room', 'like', "%{$search}%")
+                    ->orWhere('session_name', 'like', "%{$search}%")
+                    ->orWhereHas('doctor', function ($doctorQuery) use ($search): void {
                         $doctorQuery
                             ->where('name', 'like', "%{$search}%")
-                            ->orWhere('specialization', 'like', "%{$search}%");
+                            ->orWhere('specialty', 'like', "%{$search}%");
                     })
-                    ->orWhereHas('service', function ($serviceQuery) use ($search): void {
-                        $serviceQuery->where('name', 'like', "%{$search}%");
+                    ->orWhereHas('clinic', function ($clinicQuery) use ($search): void {
+                        $clinicQuery->where('name', 'like', "%{$search}%");
                     });
             });
         }
 
-        if ($request->filled('doctor_id')) {
+        if ($request->filled('doctor_id') && $request->query('doctor_id') !== 'ALL') {
             $query->where('doctor_id', (int) $request->query('doctor_id'));
         }
 
-        if ($request->filled('service_id')) {
-            $query->where('service_id', (int) $request->query('service_id'));
+        $clinicFilter = $request->query('clinic_id', $request->query('service_id'));
+        if ($clinicFilter !== null && $clinicFilter !== '' && $clinicFilter !== 'ALL') {
+            $query->where('clinic_id', (int) $clinicFilter);
         }
 
-        if ($request->filled('practice_date')) {
-            $query->whereDate('practice_date', (string) $request->query('practice_date'));
+        if ($request->filled('date')) {
+            $query->whereDate('date', (string) $request->query('date'));
         }
 
-        if ($request->has('is_active') && $request->query('is_active') !== '') {
-            $isActive = filter_var($request->query('is_active'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($isActive !== null) {
-                $query->where('is_active', $isActive);
-            }
+        if ($request->filled('status') && $request->query('status') !== 'ALL') {
+            $query->where('status', (string) $request->query('status'));
         }
 
         $schedules = $query
-            ->orderBy('practice_date')
+            ->orderBy('date')
             ->orderBy('start_time')
             ->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Daftar jadwal praktik berhasil diambil.',
-            'data' => ScheduleResource::collection($schedules)->resolve(),
-            'meta' => [
-                'total' => $schedules->count(),
-            ],
-        ]);
+        return $this->successResponse(
+            ScheduleResource::collection($schedules)->resolve(),
+            'Daftar jadwal praktik berhasil diambil.',
+            200,
+            ['total' => $schedules->count()]
+        );
     }
 
     public function show(Schedule $schedule): JsonResponse
     {
-        $schedule->load(['doctor', 'service']);
+        $schedule->load(['doctor', 'clinic']);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Detail jadwal praktik berhasil diambil.',
-            'data' => (new ScheduleResource($schedule))->resolve(),
-        ]);
+        return $this->successResponse(
+            (new ScheduleResource($schedule))->resolve(),
+            'Detail jadwal praktik berhasil diambil.'
+        );
     }
 
     public function store(StoreScheduleRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $data['is_active'] = $data['is_active'] ?? true;
+        $data['filled'] = $data['filled'] ?? 0;
+        $data['status'] = $data['status'] ?? ($data['filled'] >= $data['quota'] ? 'Penuh' : 'Tersedia');
 
         try {
             $schedule = Schedule::create($data);
         } catch (UniqueConstraintViolationException) {
-            return response()->json([
-                'message' => 'Jadwal dokter pada tanggal dan rentang jam tersebut sudah terdaftar.',
-                'errors' => [
-                    'start_time' => ['Jadwal dokter pada tanggal dan rentang jam tersebut sudah terdaftar.'],
-                ],
-            ], 422);
+            return $this->errorResponse(
+                'Jadwal dokter pada tanggal dan rentang jam tersebut sudah terdaftar.',
+                422,
+                ['start_time' => ['Jadwal dokter pada tanggal dan rentang jam tersebut sudah terdaftar.']]
+            );
         }
 
-        $schedule->load(['doctor', 'service']);
+        $schedule->load(['doctor', 'clinic']);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Jadwal praktik berhasil ditambahkan.',
-            'data' => (new ScheduleResource($schedule))->resolve(),
-        ], 201);
+        return $this->successResponse(
+            (new ScheduleResource($schedule))->resolve(),
+            'Jadwal praktik berhasil ditambahkan.',
+            201
+        );
     }
 
     public function update(UpdateScheduleRequest $request, Schedule $schedule): JsonResponse
     {
-        try {
-            $schedule->update($request->validated());
-        } catch (UniqueConstraintViolationException) {
-            return response()->json([
-                'message' => 'Jadwal dokter pada tanggal dan rentang jam tersebut sudah terdaftar.',
-                'errors' => [
-                    'start_time' => ['Jadwal dokter pada tanggal dan rentang jam tersebut sudah terdaftar.'],
-                ],
-            ], 422);
+        $validated = $request->validated();
+
+        if ($schedule->reservations()->exists()) {
+            $changingDoctor = array_key_exists('doctor_id', $validated)
+                && (int) $validated['doctor_id'] !== (int) $schedule->doctor_id;
+            $changingClinic = array_key_exists('clinic_id', $validated)
+                && (int) $validated['clinic_id'] !== (int) $schedule->clinic_id;
+
+            if ($changingDoctor || $changingClinic) {
+                return $this->errorResponse(
+                    'Jadwal yang sudah memiliki reservasi tidak dapat diubah dokter atau polikliniknya.',
+                    409
+                );
+            }
         }
 
-        $schedule->refresh()->load(['doctor', 'service']);
+        try {
+            $schedule->update($validated);
+        } catch (UniqueConstraintViolationException) {
+            return $this->errorResponse(
+                'Jadwal dokter pada tanggal dan rentang jam tersebut sudah terdaftar.',
+                422,
+                ['start_time' => ['Jadwal dokter pada tanggal dan rentang jam tersebut sudah terdaftar.']]
+            );
+        }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Jadwal praktik berhasil diperbarui.',
-            'data' => (new ScheduleResource($schedule))->resolve(),
-        ]);
+        $schedule->refresh()->load(['doctor', 'clinic']);
+
+        return $this->successResponse(
+            (new ScheduleResource($schedule))->resolve(),
+            'Jadwal praktik berhasil diperbarui.'
+        );
     }
 
     public function destroy(Schedule $schedule): JsonResponse
     {
+        if ($schedule->reservations()->exists()) {
+            return $this->errorResponse(
+                'Jadwal praktik tidak dapat dihapus karena masih memiliki data reservasi.',
+                409
+            );
+        }
+
         try {
             $schedule->delete();
         } catch (QueryException $exception) {
             if ((string) $exception->getCode() === '23000') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Jadwal praktik tidak dapat dihapus karena masih digunakan pada reservasi atau antrean.',
-                ], 409);
+                return $this->errorResponse(
+                    'Jadwal praktik tidak dapat dihapus karena masih digunakan pada reservasi.',
+                    409
+                );
             }
 
             throw $exception;
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Jadwal praktik berhasil dihapus.',
-            'data' => null,
-        ]);
+        return $this->successResponse(null, 'Jadwal praktik berhasil dihapus.');
     }
 }

@@ -5,21 +5,23 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-class ServiceResource extends JsonResource
+class ClinicResource extends JsonResource
 {
     /**
-     * Transform the resource into an array.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
         return [
             'id' => (int) $this->id,
+            'clinic_code' => $this->clinic_code,
             'name' => $this->name,
-            'description' => $this->description,
-            'price' => (float) $this->price,
-            'is_active' => (bool) $this->is_active,
+            'short_description' => $this->short_description,
+            'room' => $this->room,
+            'fee' => (int) $this->fee,
+            'daily_quota' => (int) $this->daily_quota,
+            'status' => $this->status,
+            'doctors_count' => $this->whenCounted('doctors'),
             'schedules_count' => $this->whenCounted('schedules'),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),

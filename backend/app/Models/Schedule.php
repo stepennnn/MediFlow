@@ -5,8 +5,20 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['doctor_id', 'service_id', 'practice_date', 'start_time', 'end_time', 'quota', 'is_active'])]
+#[Fillable([
+    'doctor_id',
+    'clinic_id',
+    'date',
+    'session_name',
+    'start_time',
+    'end_time',
+    'room',
+    'quota',
+    'filled',
+    'status',
+])]
 class Schedule extends Model
 {
     /**
@@ -17,9 +29,9 @@ class Schedule extends Model
     protected function casts(): array
     {
         return [
-            'practice_date' => 'date:Y-m-d',
+            'date' => 'date:Y-m-d',
             'quota' => 'integer',
-            'is_active' => 'boolean',
+            'filled' => 'integer',
         ];
     }
 
@@ -32,10 +44,23 @@ class Schedule extends Model
     }
 
     /**
-     * @return BelongsTo<Service, $this>
+     * @return BelongsTo<Clinic, $this>
      */
-    public function service(): BelongsTo
+    public function clinic(): BelongsTo
     {
-        return $this->belongsTo(Service::class);
+        return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * @return HasMany<Reservation, $this>
+     */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
+    public function remainingQuota(): int
+    {
+        return max(0, $this->quota - $this->filled);
     }
 }

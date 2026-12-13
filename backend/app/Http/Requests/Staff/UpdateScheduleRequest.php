@@ -4,6 +4,7 @@ namespace App\Http\Requests\Staff;
 
 use App\Models\Schedule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateScheduleRequest extends FormRequest
@@ -15,17 +16,36 @@ class UpdateScheduleRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $normalized = [];
+        $merged = [];
 
-        foreach (['start_time', 'end_time'] as $field) {
-            $value = $this->input($field);
-            if (is_string($value) && preg_match('/^\d{2}:\d{2}$/', $value)) {
-                $normalized[$field] = $value.':00';
-            }
+        if (! $this->has('doctor_id') && $this->has('doctorId')) {
+            $merged['doctor_id'] = $this->input('doctorId');
         }
 
-        if ($normalized !== []) {
-            $this->merge($normalized);
+        if (! $this->has('clinic_id') && $this->has('serviceId')) {
+            $merged['clinic_id'] = $this->input('serviceId');
+        }
+
+        if (! $this->has('session_name') && $this->has('sessionName')) {
+            $merged['session_name'] = $this->input('sessionName');
+        }
+
+        $startTime = $this->input('start_time', $this->input('startTime'));
+        if (is_string($startTime) && preg_match('/^\d{2}:\d{2}$/', $startTime)) {
+            $merged['start_time'] = $startTime.':00';
+        } elseif (! $this->has('start_time') && $this->has('startTime')) {
+            $merged['start_time'] = $startTime;
+        }
+
+        $endTime = $this->input('end_time', $this->input('endTime'));
+        if (is_string($endTime) && preg_match('/^\d{2}:\d{2}$/', $endTime)) {
+            $merged['end_time'] = $endTime.':00';
+        } elseif (! $this->has('end_time') && $this->has('endTime')) {
+            $merged['end_time'] = $endTime;
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
         }
     }
 
@@ -36,12 +56,19 @@ class UpdateScheduleRequest extends FormRequest
     {
         return [
             'doctor_id' => ['sometimes', 'required', 'integer', 'exists:doctors,id'],
-            'service_id' => ['sometimes', 'required', 'integer', 'exists:services,id'],
-            'practice_date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'clinic_id' => ['sometimes', 'required', 'integer', 'exists:clinics,id'],
+            'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'session_name' => ['sometimes', 'required', 'string', 'max:100'],
             'start_time' => ['sometimes', 'required', 'date_format:H:i:s'],
             'end_time' => ['sometimes', 'required', 'date_format:H:i:s'],
+            'room' => ['sometimes', 'nullable', 'string', 'max:100'],
             'quota' => ['sometimes', 'required', 'integer', 'min:1'],
-            'is_active' => ['sometimes', 'boolean'],
+            'filled' => ['prohibited'],
+            'status' => [
+                'sometimes',
+                'string',
+                Rule::in(['Tersedia', 'Hampir Penuh', 'Penuh', 'Selesai', 'Libur', 'Tutup']),
+            ],
         ];
     }
 
@@ -51,20 +78,7 @@ class UpdateScheduleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'doctor_id.required' => 'Dokter wajib dipilih.',
-            'doctor_id.exists' => 'Dokter yang dipilih tidak ditemukan.',
-            'service_id.required' => 'Layanan poliklinik wajib dipilih.',
-            'service_id.exists' => 'Layanan poliklinik yang dipilih tidak ditemukan.',
-            'practice_date.required' => 'Tanggal praktik wajib diisi.',
-            'practice_date.date_format' => 'Format tanggal praktik harus YYYY-MM-DD.',
-            'start_time.required' => 'Jam mulai wajib diisi.',
-            'start_time.date_format' => 'Format jam mulai tidak valid (gunakan HH:MM atau HH:MM:SS).',
-            'end_time.required' => 'Jam selesai wajib diisi.',
-            'end_time.date_format' => 'Format jam selesai tidak valid (gunakan HH:MM atau HH:MM:SS).',
-            'quota.required' => 'Kuota pasien wajib diisi.',
-            'quota.integer' => 'Kuota pasien harus berupa bilangan bulat.',
-            'quota.min' => 'Kuota pasien minimal 1.',
-            'is_active.boolean' => 'Status aktif jadwal harus berupa nilai boolean.',
+            'filled.prohibited' => 'Jumlah kuota terisi dikelola otomatis oleh sistem reservasi dan tidak dapat diubah secara manual.',
         ];
     }
 
@@ -85,10 +99,22 @@ class UpdateScheduleRequest extends FormRequest
                     return;
                 }
 
+                $quota = $this->has('quota') ? $this->integer('quota') : (int) $schedule->quota;
+                $activeReservations = $schedule->reservations()
+                    ->whereNotIn('status', ['cancelled', 'canceled'])
+                    ->count();
+                $minimumRequiredQuota = max($activeReservations, (int) $schedule->filled);
+
+                if ($quota < $minimumRequiredQuota) {
+                    $validator->errors()->add('quota', 'Kuota maksimal tidak boleh lebih kecil dari jumlah reservasi aktif.');
+
+                    return;
+                }
+
                 $doctorId = $this->has('doctor_id') ? $this->integer('doctor_id') : $schedule->doctor_id;
-                $practiceDate = $this->has('practice_date')
-                    ? (string) $this->input('practice_date')
-                    : $schedule->practice_date->format('Y-m-d');
+                $date = $this->has('date')
+                    ? (string) $this->input('date')
+                    : $schedule->date->format('Y-m-d');
                 $startTime = $this->has('start_time')
                     ? (string) $this->input('start_time')
                     : (string) $schedule->start_time;
@@ -105,7 +131,7 @@ class UpdateScheduleRequest extends FormRequest
                 $conflicting = Schedule::query()
                     ->where('id', '!=', $schedule->id)
                     ->where('doctor_id', $doctorId)
-                    ->whereDate('practice_date', $practiceDate)
+                    ->whereDate('date', $date)
                     ->where('start_time', '<', $endTime)
                     ->where('end_time', '>', $startTime)
                     ->first();
