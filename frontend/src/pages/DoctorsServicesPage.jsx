@@ -29,7 +29,10 @@ export function DoctorsServicesPage() {
   const [activeTab, setActiveTab] = useState('doctors')
   const [doctors, setDoctors] = useState([])
   const [services, setServices] = useState([])
+  const [queriedDoctors, setQueriedDoctors] = useState(null)
+  const [queriedServices, setQueriedServices] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [specialtyFilter, setSpecialtyFilter] = useState('ALL')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [loading, setLoading] = useState(true)
@@ -47,6 +50,17 @@ export function DoctorsServicesPage() {
 
   const [deleteTarget, setDeleteTarget] = useState(null)
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  const hasDoctorFilters =
+    Boolean(debouncedSearch.trim()) || specialtyFilter !== 'ALL' || statusFilter !== 'ALL'
+  const hasServiceFilters = Boolean(debouncedSearch.trim()) || statusFilter !== 'ALL'
+
   const loadData = useCallback(async () => {
     setLoading(true)
     setError('')
@@ -57,12 +71,33 @@ export function DoctorsServicesPage() {
       ])
       setDoctors(doctorData)
       setServices(serviceData)
+
+      if (activeTab === 'doctors' && hasDoctorFilters) {
+        const filtered = await doctorService.getAll({
+          search: debouncedSearch,
+          specialty: specialtyFilter,
+          status: statusFilter,
+        })
+        setQueriedDoctors(filtered)
+      } else {
+        setQueriedDoctors(null)
+      }
+
+      if (activeTab === 'services' && hasServiceFilters) {
+        const filtered = await clinicService.getAll({
+          search: debouncedSearch,
+          status: statusFilter,
+        })
+        setQueriedServices(filtered)
+      } else {
+        setQueriedServices(null)
+      }
     } catch (err) {
       setError(err.message || 'Gagal memuat data dokter dan layanan poliklinik.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [activeTab, debouncedSearch, specialtyFilter, statusFilter, hasDoctorFilters, hasServiceFilters])
 
   useEffect(() => {
     let active = true
@@ -85,38 +120,66 @@ export function DoctorsServicesPage() {
     }
   }, [])
 
+  useEffect(() => {
+    let active = true
+
+    if (activeTab === 'doctors') {
+      if (!hasDoctorFilters) {
+        return () => {
+          active = false
+        }
+      }
+
+      doctorService
+        .getAll({
+          search: debouncedSearch,
+          specialty: specialtyFilter,
+          status: statusFilter,
+        })
+        .then((data) => {
+          if (!active) return
+          setQueriedDoctors(data)
+          setError('')
+        })
+        .catch((err) => {
+          if (!active) return
+          setError(err.message || 'Gagal memfilter data dokter.')
+        })
+    } else {
+      if (!hasServiceFilters) {
+        return () => {
+          active = false
+        }
+      }
+
+      clinicService
+        .getAll({
+          search: debouncedSearch,
+          status: statusFilter,
+        })
+        .then((data) => {
+          if (!active) return
+          setQueriedServices(data)
+          setError('')
+        })
+        .catch((err) => {
+          if (!active) return
+          setError(err.message || 'Gagal memfilter data layanan poliklinik.')
+        })
+    }
+
+    return () => {
+      active = false
+    }
+  }, [activeTab, debouncedSearch, specialtyFilter, statusFilter, hasDoctorFilters, hasServiceFilters])
+
   const specialties = useMemo(
     () => Array.from(new Set(doctors.map((item) => item.specialty).filter(Boolean))),
     [doctors]
   )
 
-  const filteredDoctors = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    return doctors.filter((doc) => {
-      const matchesStatus = statusFilter === 'ALL' || doc.status === statusFilter
-      const matchesSpecialty = specialtyFilter === 'ALL' || doc.specialty === specialtyFilter
-      const matchesQuery =
-        !query ||
-        doc.name.toLowerCase().includes(query) ||
-        doc.specialty.toLowerCase().includes(query) ||
-        doc.sipNumber.toLowerCase().includes(query) ||
-        doc.clinicName.toLowerCase().includes(query)
-      return matchesStatus && matchesSpecialty && matchesQuery
-    })
-  }, [doctors, searchQuery, statusFilter, specialtyFilter])
-
-  const filteredServices = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    return services.filter((srv) => {
-      const matchesStatus = statusFilter === 'ALL' || srv.status === statusFilter
-      const matchesQuery =
-        !query ||
-        srv.name.toLowerCase().includes(query) ||
-        srv.code.toLowerCase().includes(query) ||
-        srv.description.toLowerCase().includes(query)
-      return matchesStatus && matchesQuery
-    })
-  }, [services, searchQuery, statusFilter])
+  const filteredDoctors = hasDoctorFilters && queriedDoctors !== null ? queriedDoctors : doctors
+  const filteredServices = hasServiceFilters && queriedServices !== null ? queriedServices : services
 
   const handleDoctorSubmit = async (payload) => {
     setSaving(true)
@@ -178,6 +241,7 @@ export function DoctorsServicesPage() {
       setDeleteTarget(null)
       await loadData()
     } catch (err) {
+      setDeleteTarget(null)
       setError(err.message || 'Gagal menghapus data.')
     } finally {
       setSaving(false)

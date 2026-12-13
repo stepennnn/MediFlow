@@ -36,9 +36,11 @@ const AVATAR_TONES = [
 
 export function SchedulesPage() {
   const [schedules, setSchedules] = useState([])
+  const [queriedSchedules, setQueriedSchedules] = useState(null)
   const [doctors, setDoctors] = useState([])
   const [services, setServices] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [serviceFilter, setServiceFilter] = useState('ALL')
   const [dateFilter, setDateFilter] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
@@ -52,6 +54,15 @@ export function SchedulesPage() {
   const [viewingSchedule, setViewingSchedule] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  const hasFilters = Boolean(debouncedSearch.trim()) || serviceFilter !== 'ALL' || Boolean(dateFilter)
+
   const loadData = useCallback(async () => {
     setLoading(true)
     setError('')
@@ -64,12 +75,23 @@ export function SchedulesPage() {
       setSchedules(scheduleData)
       setDoctors(doctorData)
       setServices(serviceData)
+
+      if (hasFilters) {
+        const filtered = await scheduleService.getAll({
+          search: debouncedSearch,
+          clinicId: serviceFilter,
+          date: dateFilter,
+        })
+        setQueriedSchedules(filtered)
+      } else {
+        setQueriedSchedules(null)
+      }
     } catch (err) {
       setError(err.message || 'Gagal memuat data jadwal praktik dokter.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [debouncedSearch, serviceFilter, dateFilter, hasFilters])
 
   useEffect(() => {
     let active = true
@@ -93,19 +115,37 @@ export function SchedulesPage() {
     }
   }, [])
 
-  const filteredSchedules = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    return schedules.filter((item) => {
-      const matchesService = serviceFilter === 'ALL' || item.serviceId === serviceFilter
-      const matchesDate = !dateFilter || item.date === dateFilter
-      const matchesQuery =
-        !query ||
-        item.doctorName.toLowerCase().includes(query) ||
-        item.clinicName.toLowerCase().includes(query) ||
-        item.room.toLowerCase().includes(query)
-      return matchesService && matchesDate && matchesQuery
-    })
-  }, [schedules, searchQuery, serviceFilter, dateFilter])
+  useEffect(() => {
+    let active = true
+
+    if (!hasFilters) {
+      return () => {
+        active = false
+      }
+    }
+
+    scheduleService
+      .getAll({
+        search: debouncedSearch,
+        clinicId: serviceFilter,
+        date: dateFilter,
+      })
+      .then((data) => {
+        if (!active) return
+        setQueriedSchedules(data)
+        setError('')
+      })
+      .catch((err) => {
+        if (!active) return
+        setError(err.message || 'Gagal memfilter data jadwal praktik dokter.')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [debouncedSearch, serviceFilter, dateFilter, hasFilters])
+
+  const filteredSchedules = hasFilters && queriedSchedules !== null ? queriedSchedules : schedules
 
   const paginatedSchedules = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE
@@ -169,6 +209,7 @@ export function SchedulesPage() {
       setDeleteTarget(null)
       await loadData()
     } catch (err) {
+      setDeleteTarget(null)
       setError(err.message || 'Gagal menghapus jadwal praktik.')
     } finally {
       setSaving(false)

@@ -1,4 +1,4 @@
-import { USE_MOCK, httpRequest, mockStore, simulateDelay } from './apiClient'
+import { USE_MOCK, httpRequest, mockStore, simulateDelay, unwrapData } from './apiClient'
 
 const SESSION_KEY = 'mediflow_staff_session'
 const TOKEN_KEY = 'mediflow_staff_token'
@@ -6,11 +6,15 @@ const TOKEN_KEY = 'mediflow_staff_token'
 export const authService = {
   async login({ identifier, password, remember }) {
     if (!USE_MOCK) {
-      const result = await httpRequest('/staff/login', {
+      const response = await httpRequest('/staff/login', {
         method: 'POST',
-        body: JSON.stringify({ identifier, password, remember }),
+        body: JSON.stringify({ identifier, password }),
       })
+      const result = unwrapData(response)
       const storage = remember ? localStorage : sessionStorage
+      const otherStorage = remember ? sessionStorage : localStorage
+      otherStorage.removeItem(SESSION_KEY)
+      otherStorage.removeItem(TOKEN_KEY)
       storage.setItem(SESSION_KEY, JSON.stringify(result.user))
       storage.setItem(TOKEN_KEY, result.token)
       return result.user

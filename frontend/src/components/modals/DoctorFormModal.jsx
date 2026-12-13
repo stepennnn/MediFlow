@@ -23,13 +23,15 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
     name: doctor?.name || '',
     specialty: doctor?.specialty || '',
     serviceId: doctor?.serviceId || (services[0]?.id ?? ''),
-    sipNumber: doctor?.sipNumber || '',
+    sipNumber: doctor?.sipNumber && doctor.sipNumber !== '-' ? doctor.sipNumber : '',
     status: doctor?.status || 'Aktif',
-    practiceDays: doctor?.practiceDays || ['Senin', 'Rabu', 'Jumat'],
+    practiceDays: doctor?.practiceDays?.length ? doctor.practiceDays : ['Senin', 'Rabu', 'Jumat'],
     startHour: initialHours.start,
     endHour: initialHours.end,
     phone: doctor?.phone || '',
     photoUrl: doctor?.photoUrl || '',
+    description: doctor?.description || '',
+    room: doctor?.room && doctor.room !== '-' ? doctor.room : '',
   }))
   const [error, setError] = useState('')
 
@@ -82,6 +84,8 @@ function DoctorFormModalContent({ onClose, doctor, services, onSubmit, saving })
       practiceHours: `${form.startHour.trim()} - ${form.endHour.trim()}`,
       phone: form.phone,
       photoUrl: form.photoUrl,
+      description: form.description,
+      room: form.room,
     })
   }
 

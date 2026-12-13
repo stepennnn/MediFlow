@@ -33,8 +33,68 @@ export function simulateDelay(ms = 240) {
   })
 }
 
-export async function httpRequest(endpoint, options = {}) {
-  const token = localStorage.getItem('mediflow_staff_token') || sessionStorage.getItem('mediflow_staff_token')
+export function buildQueryString(params = {}) {
+  const searchParams = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '' || value === 'ALL') {
+      return
+    }
+    searchParams.set(key, String(value))
+  })
+  const query = searchParams.toString()
+  return query ? `?${query}` : ''
+}
+
+export function unwrapData(payload) {
+  if (
+    payload !== null &&
+    typeof payload === 'object' &&
+    !Array.isArray(payload) &&
+    'success' in payload &&
+    'data' in payload
+  ) {
+    return payload.data
+  }
+  return payload
+}
+
+function extractErrorMessage(status, errorPayload) {
+  if (status === 422 && errorPayload?.errors && typeof errorPayload.errors === 'object') {
+    const firstFieldErrors = Object.values(errorPayload.errors).flat().filter(Boolean)
+    if (firstFieldErrors.length > 0) {
+      return firstFieldErrors[0]
+    }
+  }
+
+  if (errorPayload?.message) {
+    return errorPayload.message
+  }
+
+  if (status === 401) {
+    return 'Sesi tidak valid atau Anda belum login. Silakan login kembali.'
+  }
+
+  if (status === 403) {
+    return 'Anda tidak memiliki akses untuk fitur ini.'
+  }
+
+  if (status === 404) {
+    return 'Data yang diminta tidak ditemukan.'
+  }
+
+  if (status === 409) {
+    return 'Operasi ditolak karena konflik data atau masih terhubung dengan data lain.'
+  }
+
+  if (status >= 500) {
+    return 'Terjadi kesalahan pada server.'
+  }
+
+  return `Permintaan gagal dengan status ${status}.`
+}
+
+async function sendRequest(endpoint, options, tokenKey) {
+  const token = localStorage.getItem(tokenKey) || sessionStorage.getItem(tokenKey)
   const headers = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -42,16 +102,36 @@ export async function httpRequest(endpoint, options = {}) {
     ...(options.headers || {}),
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  })
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    })
+  } catch {
+    const networkError = new Error(
+      'Tidak dapat terhubung ke server backend. Pastikan server Laravel sedang berjalan.'
+    )
+    networkError.isNetworkError = true
+    throw networkError
+  }
 
   if (!response.ok) {
     const errorPayload = await response.json().catch(() => ({}))
-    throw new Error(errorPayload.message || `Permintaan gagal dengan status ${response.status}`)
+    const error = new Error(extractErrorMessage(response.status, errorPayload))
+    error.status = response.status
+    error.errors = errorPayload?.errors || null
+    throw error
   }
 
   if (response.status === 204) return null
   return response.json()
+}
+
+export function httpRequest(endpoint, options = {}) {
+  return sendRequest(endpoint, options, 'mediflow_staff_token')
+}
+
+export function patientHttpRequest(endpoint, options = {}) {
+  return sendRequest(endpoint, options, 'mediflow_patient_token')
 }
