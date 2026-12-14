@@ -107,8 +107,10 @@ export function PatientsPage() {
       setPatients((prev) => prev.map((item) => (item.id === id ? updated : item)))
       setSelectedPatient(updated)
       setFeedback(`Profil pasien "${updated.name}" (${updated.mrn}) berhasil diperbarui.`)
+      return updated
     } catch (err) {
       setError(err.message || 'Gagal memperbarui data pasien.')
+      throw err
     } finally {
       setSaving(false)
     }
@@ -289,7 +291,7 @@ export function PatientsPage() {
                       </td>
                       <td className="px-4 py-4 font-bold text-[#1D5FAD]">{patient.mrn}</td>
                       <td className="px-4 py-4 text-xs font-medium text-slate-700">
-                        {patient.phone}
+                        {patient.phone || '-'}
                       </td>
                       <td className="px-4 py-4 text-xs text-slate-600">{patient.email}</td>
                       <td className="px-4 py-4 text-xs font-semibold text-slate-700">

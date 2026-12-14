@@ -22,16 +22,34 @@ import {
 import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
+import { ConfirmDialog } from '../components/common/ConfirmDialog'
 import { EmptyState } from '../components/common/EmptyState'
 import { ErrorBanner } from '../components/common/ErrorBanner'
 import { LoadingState } from '../components/common/LoadingState'
 import { Pagination } from '../components/common/Pagination'
 import { PatientTicketModal } from '../components/modals/PatientTicketModal'
 import { usePatientAuth } from '../context/usePatientAuth'
+import { USE_MOCK } from '../services/apiClient'
 import { patientPortalService } from '../services/patientPortalService'
 import { formatDate, getInitials } from '../utils/formatters'
 
 const PAGE_SIZE = 6
+
+const CANCELLABLE_RAW_STATUSES = new Set(['pending', 'confirmed', 'checked_in'])
+const NON_CANCELLABLE_RAW_STATUSES = new Set(['cancelled', 'canceled', 'completed'])
+const CANCELLABLE_MOCK_STATUSES = new Set(['menunggu', 'dikonfirmasi', 'terkonfirmasi', 'check-in'])
+
+function canCancelReservation(item) {
+  if (!item) return false
+  if (!USE_MOCK || 'rawStatus' in item) {
+    if (item.rawStatus === undefined || item.rawStatus === null) return false
+    const normalizedRaw = String(item.rawStatus).trim().toLowerCase()
+    if (NON_CANCELLABLE_RAW_STATUSES.has(normalizedRaw)) return false
+    return CANCELLABLE_RAW_STATUSES.has(normalizedRaw)
+  }
+  const normalizedLabel = String(item.status || '').trim().toLowerCase()
+  return CANCELLABLE_MOCK_STATUSES.has(normalizedLabel)
+}
 
 const INITIAL_FALLBACK_PATIENT = {
   id: 'PAT-01',
@@ -83,11 +101,14 @@ export function PatientProfilePage() {
   const [reservations, setReservations] = useState([])
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyError, setHistoryError] = useState('')
+  const [historySuccess, setHistorySuccess] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [dateFilter, setDateFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('Semua Status')
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedTicket, setSelectedTicket] = useState(null)
+  const [cancelTarget, setCancelTarget] = useState(null)
+  const [cancellingId, setCancellingId] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -96,6 +117,7 @@ export function PatientProfilePage() {
       .then((items) => {
         if (!active) return
         setReservations(items)
+        setHistoryError('')
       })
       .catch((err) => {
         if (!active) return
@@ -107,7 +129,7 @@ export function PatientProfilePage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [activeTab])
 
   const handleTabChange = (tab) => {
     setActiveTab(tab)
@@ -172,6 +194,7 @@ export function PatientProfilePage() {
       await patientPortalService.updatePassword(activePatient.id, {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
+        confirmPassword: passwordForm.confirmPassword,
       })
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
       setPasswordSuccess('Kata sandi akun pasien berhasil diperbarui.')
@@ -185,7 +208,10 @@ export function PatientProfilePage() {
   const historySummary = useMemo(() => {
     const total = reservations.length
     const activeCount = reservations.filter(
-      (item) => item.status === 'Menunggu' || item.status === 'Dikonfirmasi'
+      (item) =>
+        item.status === 'Menunggu' ||
+        item.status === 'Dikonfirmasi' ||
+        item.status === 'Check-In'
     ).length
     const doneCount = reservations.filter((item) => item.status === 'Selesai').length
     const canceledCount = reservations.filter((item) => item.status === 'Dibatalkan').length
@@ -216,6 +242,37 @@ export function PatientProfilePage() {
     setDateFilter('')
     setStatusFilter('Semua Status')
     setCurrentPage(1)
+  }
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget || cancellingId !== null) return
+    const target = cancelTarget
+    setCancellingId(target.id)
+    setHistoryError('')
+    setHistorySuccess('')
+
+    try {
+      await patientPortalService.cancelReservation(target.id)
+    } catch (err) {
+      setCancelTarget(null)
+      setHistoryError(err.message || 'Gagal membatalkan reservasi.')
+      setCancellingId(null)
+      return
+    }
+
+    setCancelTarget(null)
+    setHistorySuccess(`Reservasi ${target.bookingCode} berhasil dibatalkan.`)
+
+    try {
+      const updatedList = await patientPortalService.getReservations()
+      setReservations(updatedList)
+    } catch {
+      setHistoryError(
+        'Pembatalan reservasi berhasil, tetapi riwayat belum dapat diperbarui. Silakan muat ulang halaman.'
+      )
+    } finally {
+      setCancellingId(null)
+    }
   }
 
   return (
@@ -355,7 +412,7 @@ export function PatientProfilePage() {
                     Hubungi resepsionis MediFlow jika ingin menjadwalkan ulang kunjungan Anda.
                   </p>
                   <a
-                    href="https://wa.me/6281123456789"
+                    href="https://wa.me/628132018560"
                     target="_blank"
                     rel="noreferrer"
                     className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#1D5FAD] hover:text-[#0F3567]"
@@ -380,7 +437,9 @@ export function PatientProfilePage() {
                     </p>
                   </div>
                   <span className="rounded-full bg-[#F4F7FC] px-3 py-1 text-[11px] font-semibold text-slate-500">
-                    Terakhir diperbarui: 12 Mei 2025
+                    {activePatient.updatedAt
+                      ? `Terakhir diperbarui: ${formatDate(String(activePatient.updatedAt).slice(0, 10))}`
+                      : 'Profil Akun Pasien'}
                   </span>
                 </div>
 
@@ -782,13 +841,24 @@ export function PatientProfilePage() {
                         <option value="Semua Status">Semua Status</option>
                         <option value="Menunggu">Menunggu</option>
                         <option value="Dikonfirmasi">Dikonfirmasi</option>
+                        <option value="Check-In">Check-In</option>
                         <option value="Selesai">Selesai</option>
                         <option value="Dibatalkan">Dibatalkan</option>
                       </select>
                     </div>
                   </div>
 
-                  {historyError && <ErrorBanner message={historyError} />}
+                  {historySuccess && (
+                    <div className="mb-4 rounded-xl border border-[#D6E4FF] bg-[#EEF3FF] px-4 py-3 text-xs font-bold text-[#0F3567]">
+                      {historySuccess}
+                    </div>
+                  )}
+
+                  {historyError && (
+                    <div className="mb-4">
+                      <ErrorBanner message={historyError} />
+                    </div>
+                  )}
 
                   {historyLoading ? (
                     <LoadingState message="Memuat riwayat reservasi..." rows={4} />
@@ -844,14 +914,28 @@ export function PatientProfilePage() {
                                   </Badge>
                                 </td>
                                 <td className="px-3.5 py-3.5 text-right">
-                                  <Button
-                                    variant="softBlue"
-                                    size="sm"
-                                    onClick={() => setSelectedTicket(item)}
-                                    className="font-bold"
-                                  >
-                                    Lihat Tiket
-                                  </Button>
+                                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                    <Button
+                                      variant="softBlue"
+                                      size="sm"
+                                      onClick={() => setSelectedTicket(item)}
+                                      className="font-bold"
+                                    >
+                                      Lihat Tiket
+                                    </Button>
+                                    {canCancelReservation(item) && (
+                                      <Button
+                                        variant="softRose"
+                                        size="sm"
+                                        loading={cancellingId === item.id}
+                                        disabled={cancellingId !== null && cancellingId !== item.id}
+                                        onClick={() => setCancelTarget(item)}
+                                        className="font-bold"
+                                      >
+                                        Batalkan
+                                      </Button>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             ))}
@@ -878,6 +962,24 @@ export function PatientProfilePage() {
           open={Boolean(selectedTicket)}
           onClose={() => setSelectedTicket(null)}
           ticket={selectedTicket}
+        />
+
+        <ConfirmDialog
+          open={Boolean(cancelTarget)}
+          onClose={() => {
+            if (cancellingId === null) setCancelTarget(null)
+          }}
+          onConfirm={handleConfirmCancel}
+          title="Batalkan Reservasi"
+          message={
+            cancelTarget
+              ? `Apakah Anda yakin ingin membatalkan reservasi ${cancelTarget.bookingCode} (${cancelTarget.clinicName} — ${cancelTarget.doctorName} pada ${formatDate(cancelTarget.date)})?`
+              : ''
+          }
+          confirmLabel="Ya, Batalkan"
+          cancelLabel="Kembali"
+          loading={cancellingId !== null}
+          variant="danger"
         />
       </div>
     </div>

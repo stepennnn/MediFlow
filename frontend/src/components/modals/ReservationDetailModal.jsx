@@ -1,19 +1,42 @@
 import { useState } from 'react'
+import { USE_MOCK } from '../../services/apiClient'
 import { formatDate } from '../../utils/formatters'
 import { Badge } from '../common/Badge'
 import { Button } from '../common/Button'
 import { Modal } from '../common/Modal'
 
 const STATUS_OPTIONS = ['Menunggu', 'Terkonfirmasi', 'Check-In', 'Selesai', 'Dibatalkan']
+const FUTURE_RESTRICTED_STATUSES = new Set(['Check-In', 'Selesai'])
+
+function getLocalTodayIso() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function formatTimeSlotLabel(timeSlot) {
+  const value = String(timeSlot || '').trim()
+  if (!value || value === '-') return '-'
+  return /wib$/i.test(value) ? value : `${value} WIB`
+}
 
 function ReservationDetailModalContent({ onClose, reservation, onSaveStatus, saving }) {
   const [status, setStatus] = useState(() => reservation.status)
   const [staffNote, setStaffNote] = useState(() => reservation.staffNote || '')
   const [error, setError] = useState('')
 
+  const isFutureVisit =
+    !USE_MOCK && Boolean(reservation.date) && String(reservation.date).slice(0, 10) > getLocalTodayIso()
+
   const handleSubmit = (event) => {
     event.preventDefault()
-    if (status === 'Dibatalkan' && !staffNote.trim()) {
+    if (isFutureVisit && FUTURE_RESTRICTED_STATUSES.has(status)) {
+      setError('Status Check-In dan Selesai hanya dapat dipilih pada tanggal kunjungan.')
+      return
+    }
+    if (USE_MOCK && status === 'Dibatalkan' && !staffNote.trim()) {
       setError('Mohon isi catatan atau alasan pembatalan reservasi.')
       return
     }
@@ -23,8 +46,10 @@ function ReservationDetailModalContent({ onClose, reservation, onSaveStatus, sav
   const handleQuickCancel = () => {
     const cancelNote = staffNote.trim() || 'Dibatalkan oleh petugas loket atas permintaan pasien.'
     setStatus('Dibatalkan')
-    setStaffNote(cancelNote)
-    onSaveStatus(reservation.id, { status: 'Dibatalkan', staffNote: cancelNote })
+    if (USE_MOCK) {
+      setStaffNote(cancelNote)
+    }
+    onSaveStatus(reservation.id, { status: 'Dibatalkan', staffNote: USE_MOCK ? cancelNote : staffNote })
   }
 
   return (
@@ -99,7 +124,7 @@ function ReservationDetailModalContent({ onClose, reservation, onSaveStatus, sav
               <p className="text-[11px] font-medium text-slate-500">Tanggal &amp; Sesi</p>
               <p className="mt-0.5 text-sm font-bold text-[#0F3567]">
                 {formatDate(reservation.date)} • {reservation.sessionName || 'Sesi Pagi'} (
-                {reservation.timeSlot} WIB)
+                {formatTimeSlotLabel(reservation.timeSlot)})
               </p>
             </div>
 
@@ -133,12 +158,21 @@ function ReservationDetailModalContent({ onClose, reservation, onSaveStatus, sav
                 }}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#0F3567] focus:border-[#0F3567] focus:ring-2 focus:ring-[#0F3567]/15 focus:outline-none"
               >
-                {STATUS_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
+                {STATUS_OPTIONS.map((option) => {
+                  const isDisabled = isFutureVisit && FUTURE_RESTRICTED_STATUSES.has(option)
+                  return (
+                    <option key={option} value={option} disabled={isDisabled}>
+                      {isDisabled ? `${option} (Belum masuk tanggal kunjungan)` : option}
+                    </option>
+                  )
+                })}
               </select>
+              {isFutureVisit && (
+                <p className="mt-1.5 text-[11px] font-medium text-amber-700">
+                  Reservasi ini untuk tanggal mendatang. Status Check-In dan Selesai belum tersedia;
+                  pembatalan tetap diperbolehkan.
+                </p>
+              )}
             </div>
 
             <div>
@@ -159,6 +193,11 @@ function ReservationDetailModalContent({ onClose, reservation, onSaveStatus, sav
                 placeholder="Tambahkan catatan verifikasi loket atau alasan pembatalan..."
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0F3567] focus:ring-2 focus:ring-[#0F3567]/15 focus:outline-none"
               />
+              {!USE_MOCK && (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Opsional — catatan petugas belum tersimpan melalui API.
+                </p>
+              )}
               {error && <p className="mt-1 text-xs font-medium text-rose-600">{error}</p>}
             </div>
           </div>

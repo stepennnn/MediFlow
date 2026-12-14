@@ -39,7 +39,11 @@ export function PatientDoctorsPage() {
         setDoctors(doctorData)
         setClinics(clinicData)
         if (initialPoliParam) {
-          const matched = clinicData.find((c) => c.id === initialPoliParam)
+          const matched = clinicData.find(
+            (c) =>
+              String(c.id) === String(initialPoliParam) ||
+              String(c.code || '').toUpperCase() === String(initialPoliParam).toUpperCase()
+          )
           if (matched && FILTER_CHIPS.includes(matched.name)) {
             setSelectedChip(matched.name)
           }

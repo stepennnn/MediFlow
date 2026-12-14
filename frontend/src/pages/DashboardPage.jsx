@@ -18,8 +18,21 @@ import { ErrorBanner } from '../components/common/ErrorBanner'
 import { LoadingState } from '../components/common/LoadingState'
 import { StatCard } from '../components/common/StatCard'
 import { useAuth } from '../context/useAuth'
+import { USE_MOCK } from '../services/apiClient'
 import { dashboardService } from '../services/dashboardService'
-import { getInitials } from '../utils/formatters'
+import { formatDate, getInitials } from '../utils/formatters'
+
+function getDashboardDateLabel() {
+  if (USE_MOCK) {
+    return 'Minggu, 06 Desember 2026'
+  }
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date())
+}
 
 const AVATAR_TONES = [
   'bg-[#0F3567] text-white',
@@ -80,7 +93,7 @@ export function DashboardPage() {
   const maxVisits = Math.max(...weeklyVisits.map((item) => item.visits), 1)
   const totalWeeklyVisits = weeklyVisits.reduce((sum, item) => sum + item.visits, 0)
   const peakEntry = weeklyVisits.reduce(
-    (best, item) => (item.visits > (best?.visits ?? -1) ? item : best),
+    (best, item) => (item.visits > 0 && item.visits > (best?.visits ?? 0) ? item : best),
     null
   )
 
@@ -94,15 +107,17 @@ export function DashboardPage() {
             <span className="inline-flex rounded-full bg-[#EBF2FF] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1D5FAD]">
               Portal Operasional
             </span>
-            <span className="text-xs font-medium text-slate-500">
-              • {staff?.shift || 'Shift Pagi: 07:30 - 14:00 WIB'}
-            </span>
+            {(staff?.shift || USE_MOCK) && (
+              <span className="text-xs font-medium text-slate-500">
+                • {staff?.shift || 'Shift Pagi: 07:30 - 14:00 WIB'}
+              </span>
+            )}
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#0F3567]">
             Dashboard Ringkasan Operasional
           </h1>
           <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-            Minggu, 06 Desember 2026 — Pemantauan real-time aktivitas poliklinik &amp; antrean pasien
+            {getDashboardDateLabel()} — Pemantauan real-time aktivitas poliklinik &amp; antrean pasien
           </p>
         </div>
 
@@ -170,7 +185,7 @@ export function DashboardPage() {
           trend={
             <span className="inline-flex items-center gap-1.5 text-amber-800">
               <span className="h-2 w-2 rounded-full bg-amber-500" />
-              Rata-rata waktu tunggu 14 menit
+              {USE_MOCK ? 'Rata-rata waktu tunggu 14 menit' : 'Waktu tunggu rata-rata belum tersedia'}
             </span>
           }
         />
@@ -185,7 +200,7 @@ export function DashboardPage() {
                   Statistik Kunjungan Klinik (7 Hari Terakhir)
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Total kunjungan pasien rawat jalan per hari (Senin – Minggu)
+                  Total kunjungan pasien rawat jalan per hari (rolling 7 hari terakhir)
                 </p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FF] px-3 py-1 text-xs font-bold text-[#0F3567]">
@@ -196,13 +211,18 @@ export function DashboardPage() {
 
             <div className="mt-8 flex h-52 items-end justify-between gap-2.5 px-2 sm:gap-4">
               {weeklyVisits.map((entry, idx) => {
-                const isPeak = peakEntry && entry.date === peakEntry.date
-                const barHeight = Math.max(Math.round((entry.visits / maxVisits) * 148), 24)
-                const barColor = isPeak
-                  ? 'bg-[#0F3567]'
-                  : idx >= weeklyVisits.length - 2
-                    ? 'bg-[#7FB3FF]'
-                    : 'bg-[#1D5FAD]'
+                const isZero = entry.visits <= 0
+                const isPeak = !isZero && peakEntry && entry.date === peakEntry.date
+                const barHeight = isZero
+                  ? 6
+                  : Math.max(Math.round((entry.visits / maxVisits) * 148), 24)
+                const barColor = isZero
+                  ? 'bg-slate-200'
+                  : isPeak
+                    ? 'bg-[#0F3567]'
+                    : idx >= weeklyVisits.length - 2
+                      ? 'bg-[#7FB3FF]'
+                      : 'bg-[#1D5FAD]'
                 return (
                   <div
                     key={entry.date}
@@ -408,7 +428,7 @@ export function DashboardPage() {
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-[#0F3567]">Reservasi Terbaru</h2>
-              <p className="text-xs text-slate-500">Pendaftaran pasien masuk hari ini</p>
+              <p className="text-xs text-slate-500">Daftar pendaftaran reservasi terbaru</p>
             </div>
             <Link to="/petugas/reservasi" className="text-xs font-bold text-[#1D5FAD] hover:text-[#0F3567]">
               Lihat Semua
@@ -432,18 +452,28 @@ export function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {data.recentReservations.slice(0, 4).map((res) => (
-                    <tr key={res.id} className="hover:bg-slate-50/70">
-                      <td className="px-3.5 py-3.5 font-bold text-[#0F3567]">{res.bookingCode}</td>
-                      <td className="px-3.5 py-3.5 font-medium text-slate-800">
-                        {res.patientName}
-                      </td>
-                      <td className="px-3.5 py-3.5 text-slate-600">{res.clinicName}</td>
-                      <td className="px-3.5 py-3.5 text-right">
-                        <Badge status={res.status}>{res.status}</Badge>
-                      </td>
-                    </tr>
-                  ))}
+                  {data.recentReservations.slice(0, 4).map((res) => {
+                    const visitDate = res.appointmentDate || res.date
+                    return (
+                      <tr key={res.id} className="hover:bg-slate-50/70">
+                        <td className="px-3.5 py-3.5 font-bold text-[#0F3567]">{res.bookingCode}</td>
+                        <td className="px-3.5 py-3.5 font-medium text-slate-800">
+                          {res.patientName}
+                        </td>
+                        <td className="px-3.5 py-3.5 text-slate-600">
+                          <p>{res.clinicName}</p>
+                          {visitDate && (
+                            <p className="text-[11px] text-slate-400">
+                              Kunjungan: {formatDate(visitDate)}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-3.5 py-3.5 text-right">
+                          <Badge status={res.status}>{res.status}</Badge>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

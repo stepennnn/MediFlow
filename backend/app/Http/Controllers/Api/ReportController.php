@@ -23,7 +23,7 @@ class ReportController extends Controller
         } elseif ($period === 'month') {
             $start = $today->copy()->startOfMonth();
             $end = $today->copy()->endOfMonth();
-            $label = 'Bulan '.$today->translatedFormat('F Y');
+            $label = 'Bulan '.$today->copy()->locale('id')->translatedFormat('F Y');
         } else {
             $start = $today->copy()->subDays(6);
             $end = $today->copy();
@@ -38,19 +38,23 @@ class ReportController extends Controller
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->get();
 
+        $isCanceled = static fn (Reservation $item): bool => in_array(strtolower((string) $item->status), ['cancelled', 'canceled'], true)
+            || in_array(strtolower((string) $item->queue_status), ['cancelled', 'canceled', 'skipped'], true);
+
+        $isCompleted = static fn (Reservation $item): bool => ! $isCanceled($item)
+            && (strtolower((string) $item->status) === 'completed'
+                || strtolower((string) $item->queue_status) === 'completed');
+
         $total = $reservations->count();
-        $completed = $reservations->where('queue_status', 'completed')->count();
-        $canceled = $reservations->filter(
-            fn (Reservation $item) => in_array(strtolower($item->status), ['cancelled', 'canceled'], true)
-                || in_array(strtolower($item->queue_status), ['cancelled', 'canceled', 'skipped'], true)
-        )->count();
+        $canceled = $reservations->filter($isCanceled)->count();
+        $completed = $reservations->filter($isCompleted)->count();
         $active = max(0, $total - $completed - $canceled);
 
         $attendanceRate = $total > 0 ? round(($completed / $total) * 100, 1) : 0;
         $cancellationRate = $total > 0 ? round(($canceled / $total) * 100, 1) : 0;
 
         $dailyTrend = [];
-        if ($period === '30d') {
+        if (in_array($period, ['30d', 'month'], true)) {
             for ($week = 0; $week < 5; $week++) {
                 $weekStart = $start->copy()->addDays($week * 7);
                 if ($weekStart->greaterThan($end)) {
@@ -66,7 +70,7 @@ class ReportController extends Controller
                 $dailyTrend[] = [
                     'label' => 'Mg '.($week + 1),
                     'reservations' => $items->count(),
-                    'attended' => $items->where('queue_status', 'completed')->count(),
+                    'attended' => $items->filter($isCompleted)->count(),
                 ];
             }
         } else {
@@ -76,9 +80,9 @@ class ReportController extends Controller
                     fn (Reservation $item) => Carbon::parse($item->appointment_date)->isSameDay($cursor)
                 );
                 $dailyTrend[] = [
-                    'label' => $cursor->translatedFormat('d M'),
+                    'label' => $cursor->copy()->locale('id')->translatedFormat('d M'),
                     'reservations' => $items->count(),
-                    'attended' => $items->where('queue_status', 'completed')->count(),
+                    'attended' => $items->filter($isCompleted)->count(),
                 ];
                 $cursor->addDay();
             }
@@ -86,13 +90,10 @@ class ReportController extends Controller
 
         $clinicQueueStats = $reservations
             ->groupBy(fn (Reservation $item) => $item->clinic?->name ?? 'Tidak diketahui')
-            ->map(function ($items, string $clinicName) use ($schedules) {
+            ->map(function ($items, string $clinicName) use ($schedules, $isCompleted, $isCanceled) {
                 $totalClinic = $items->count();
-                $completedClinic = $items->where('queue_status', 'completed')->count();
-                $skippedOrCanceled = $items->filter(
-                    fn (Reservation $item) => in_array(strtolower($item->status), ['cancelled', 'canceled'], true)
-                        || in_array(strtolower($item->queue_status), ['cancelled', 'canceled', 'skipped'], true)
-                )->count();
+                $completedClinic = $items->filter($isCompleted)->count();
+                $skippedOrCanceled = $items->filter($isCanceled)->count();
 
                 $clinicSchedules = $schedules->filter(fn (Schedule $s) => $s->clinic?->name === $clinicName);
                 $sumQuota = (int) $clinicSchedules->sum('quota');
@@ -110,12 +111,17 @@ class ReportController extends Controller
             })
             ->values();
 
+        $totalValidVisits = max(0, $total - $canceled);
         $topClinics = $clinicQueueStats
-            ->map(fn (array $item) => [
-                'name' => $item['clinic'],
-                'visits' => $item['completed'],
-                'percentage' => $total > 0 ? round(($item['completed'] / $total) * 100) : 0,
-            ])
+            ->map(function (array $item) use ($totalValidVisits) {
+                $validVisits = max(0, $item['total'] - $item['skipped_or_canceled']);
+
+                return [
+                    'name' => $item['clinic'],
+                    'visits' => $validVisits,
+                    'percentage' => $totalValidVisits > 0 ? round(($validVisits / $totalValidVisits) * 100) : 0,
+                ];
+            })
             ->sortByDesc('visits')
             ->values();
 

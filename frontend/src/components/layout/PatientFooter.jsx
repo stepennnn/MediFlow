@@ -20,7 +20,17 @@ export function PatientFooter() {
             <div className="space-y-1 text-left text-xs text-slate-600">
               <p>Gedung Pusat Kesehatan MediFlow, Lt. 1-3</p>
               <p>Hotline Gawat Darurat: 1500-119</p>
-              <p>WhatsApp Bantuan: +62 811-2345-6789</p>
+              <p>
+                WhatsApp Bantuan:{' '}
+                <a
+                  href="https://wa.me/628132018560"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-[#0F3567] hover:underline"
+                >
+                  +628132018560
+                </a>
+              </p>
             </div>
           </div>
         </div>

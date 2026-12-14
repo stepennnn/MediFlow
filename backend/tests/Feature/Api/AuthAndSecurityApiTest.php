@@ -165,4 +165,40 @@ class AuthAndSecurityApiTest extends TestCase
             ->assertStatus(403)
             ->assertJsonPath('success', false);
     }
+
+    public function test_patient_can_update_password_and_wrong_current_password_is_rejected(): void
+    {
+        $token = $this->patient->createToken('patient-pw')->plainTextToken;
+
+        // Wrong current password -> 422
+        $this->withToken($token)
+            ->putJson('/api/patient/password', [
+                'current_password' => 'salah123',
+                'new_password' => 'newpass123',
+                'new_password_confirmation' => 'newpass123',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors(['current_password']);
+
+        // Valid change password -> 200 and no password returned
+        $this->withToken($token)
+            ->putJson('/api/patient/password', [
+                'current_password' => 'password123',
+                'new_password' => 'newpass123',
+                'new_password_confirmation' => 'newpass123',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data', null);
+
+        // Login with new password succeeds
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/patient/login', [
+            'email' => $this->patient->email,
+            'password' => 'newpass123',
+        ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+    }
 }

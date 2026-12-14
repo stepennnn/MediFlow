@@ -1,4 +1,5 @@
 import { Clock3, Menu, UserRound } from 'lucide-react'
+import { USE_MOCK } from '../../services/apiClient'
 
 export function TopHeader({ staff, activeClinicsCount = 5, onMenuClick }) {
   return (
@@ -21,12 +22,14 @@ export function TopHeader({ staff, activeClinicsCount = 5, onMenuClick }) {
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
-          <div className="hidden items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3.5 py-1.5 text-xs font-medium text-slate-600 sm:inline-flex">
-            <Clock3 className="h-3.5 w-3.5 text-slate-500" />
-            <span className="max-w-52 truncate">
-              {staff?.shift || 'Shift Pagi: 07:30 - 14:00 WIB'}
-            </span>
-          </div>
+          {(Boolean(staff?.shift) || USE_MOCK) && (
+            <div className="hidden items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3.5 py-1.5 text-xs font-medium text-slate-600 sm:inline-flex">
+              <Clock3 className="h-3.5 w-3.5 text-slate-500" />
+              <span className="max-w-52 truncate">
+                {staff?.shift || 'Shift Pagi: 07:30 - 14:00 WIB'}
+              </span>
+            </div>
+          )}
 
           <div
             title={staff?.name || 'Profil Petugas'}

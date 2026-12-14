@@ -8,6 +8,7 @@ import { LoadingState } from '../components/common/LoadingState'
 import { Pagination } from '../components/common/Pagination'
 import { StatCard } from '../components/common/StatCard'
 import { ReservationDetailModal } from '../components/modals/ReservationDetailModal'
+import { USE_MOCK } from '../services/apiClient'
 import { reservationService } from '../services/reservationService'
 import { exportToCsv } from '../utils/exportHelpers'
 import { formatDate } from '../utils/formatters'
@@ -152,7 +153,7 @@ export function ReservationsPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#1D5FAD]">
-            Operasional Pendaftaran • Shift Pagi
+            {USE_MOCK ? 'Operasional Pendaftaran • Shift Pagi' : 'Operasional Pendaftaran'}
           </p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0F3567]">
             Manajemen Data Reservasi Pasien

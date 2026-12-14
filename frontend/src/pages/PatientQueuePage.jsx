@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { ErrorBanner } from '../components/common/ErrorBanner'
 import { LoadingState } from '../components/common/LoadingState'
+import { USE_MOCK } from '../services/apiClient'
 import { patientPortalService } from '../services/patientPortalService'
 import { formatDate } from '../utils/formatters'
 
@@ -31,8 +32,17 @@ function getPanelVisual(clinicName) {
   return { Icon: Stethoscope, boxClass: 'bg-[#EBF2FF] text-[#1D5FAD]' }
 }
 
+function formatLocalTodayIndonesian() {
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date())
+}
+
 export function PatientQueuePage() {
-  const [bookingCode, setBookingCode] = useState('#MF-992014')
+  const [bookingCode, setBookingCode] = useState(USE_MOCK ? '#MF-992014' : '')
   const [searchResult, setSearchResult] = useState(null)
   const [panels, setPanels] = useState([])
   const [searching, setSearching] = useState(false)
@@ -41,14 +51,20 @@ export function PatientQueuePage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([
-      patientPortalService.getLiveQueuePanels(),
-      patientPortalService.lookupBookingQueue('#MF-992014'),
-    ])
+    const requests = USE_MOCK
+      ? [
+          patientPortalService.getLiveQueuePanels(),
+          patientPortalService.lookupBookingQueue('#MF-992014'),
+        ]
+      : [patientPortalService.getLiveQueuePanels()]
+
+    Promise.all(requests)
       .then(([panelList, initialResult]) => {
         if (!active) return
         setPanels(panelList)
-        setSearchResult(initialResult)
+        if (initialResult) {
+          setSearchResult(initialResult)
+        }
       })
       .catch((err) => {
         if (!active) return
@@ -87,7 +103,7 @@ export function PatientQueuePage() {
               <span>Status Antrean</span>
               <span className="text-slate-300">/</span>
               <span className="font-semibold text-slate-600 normal-case">
-                Selasa, 8 Desember 2026 • 09.42 WIB
+                {formatLocalTodayIndonesian()}
               </span>
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-[#0F3567] sm:text-4xl">
@@ -107,7 +123,9 @@ export function PatientQueuePage() {
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Jam Operasional Hari Ini
               </p>
-              <p className="text-sm font-extrabold text-[#0F3567]">07:30 – 20:00 WIB</p>
+              <p className="text-sm font-extrabold text-[#0F3567]">
+                {USE_MOCK ? '07:30 – 20:00 WIB' : 'Mengikuti jadwal operasional klinik'}
+              </p>
             </div>
           </div>
         </div>
@@ -185,7 +203,8 @@ export function PatientQueuePage() {
                     Tanggal &amp; Jam
                   </p>
                   <p className="mt-1 text-xs font-bold text-[#0F3567]">
-                    {formatDate(searchResult.date)} • {searchResult.timeSlot}
+                    {searchResult.date ? formatDate(searchResult.date) : '-'} •{' '}
+                    {searchResult.timeSlot || '-'}
                   </p>
                 </div>
 
@@ -194,7 +213,7 @@ export function PatientQueuePage() {
                     Sedang Dipanggil
                   </p>
                   <p className="mt-1 text-base font-extrabold text-[#0F3567]">
-                    {searchResult.currentCalling}
+                    {searchResult.currentCalling || '-'}
                   </p>
                 </div>
 
@@ -203,7 +222,7 @@ export function PatientQueuePage() {
                     Antrean Berikutnya
                   </p>
                   <p className="mt-1 text-base font-extrabold text-[#0F3567]">
-                    {searchResult.nextQueue}
+                    {searchResult.nextQueue || '-'}
                   </p>
                 </div>
 
@@ -212,7 +231,7 @@ export function PatientQueuePage() {
                     Antrean di Depan
                   </p>
                   <p className="mt-1 text-base font-extrabold text-[#0F3567]">
-                    {searchResult.aheadCount}
+                    {searchResult.aheadCount ?? '-'}
                   </p>
                 </div>
 
@@ -222,7 +241,9 @@ export function PatientQueuePage() {
                       Keterangan
                     </p>
                     <p className="mt-1 text-[11px] leading-snug text-slate-500">
-                      Informasi Layanan Klinik • Data Simulasi
+                      {USE_MOCK
+                        ? 'Informasi Layanan Klinik • Data Simulasi'
+                        : 'Informasi Layanan Klinik'}
                     </p>
                   </div>
                   <button
@@ -243,7 +264,7 @@ export function PatientQueuePage() {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#1D5FAD]">
-                01 / Status Poliklinik Aktif
+                01 / Status Poliklinik
               </p>
               <h2 className="mt-0.5 text-xl font-extrabold text-[#0F3567]">
                 Panel Antrean Langsung Hari Ini
@@ -251,7 +272,7 @@ export function PatientQueuePage() {
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
               <Info className="h-3.5 w-3.5 text-[#1D5FAD]" />
-              Informasi Layanan Klinik • Data Simulasi
+              {USE_MOCK ? 'Informasi Layanan Klinik • Data Simulasi' : 'Informasi Layanan Klinik'}
             </span>
           </div>
 
@@ -261,6 +282,7 @@ export function PatientQueuePage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {panels.map((panel) => {
                 const { Icon, boxClass } = getPanelVisual(panel.clinicName)
+                const panelBadge = panel.status || (USE_MOCK ? 'Aktif' : 'Antrean Klinik')
                 return (
                   <div
                     key={panel.id}
@@ -274,14 +296,16 @@ export function PatientQueuePage() {
                           <Icon className="h-4 w-4" />
                         </div>
                         <span className="rounded-full bg-[#EBF2FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D5FAD]">
-                          Aktif
+                          {panelBadge}
                         </span>
                       </div>
 
                       <h3 className="mt-3.5 text-sm font-extrabold text-[#0F3567]">
-                        {panel.clinicName}
+                        {panel.clinicName || '-'}
                       </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">{panel.doctorName || panel.room}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {panel.doctorName || panel.room || '-'}
+                      </p>
 
                       <div className="mt-4 rounded-xl bg-[#F2F6FF] p-3.5">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -289,10 +313,10 @@ export function PatientQueuePage() {
                         </p>
                         <div className="mt-1 flex items-baseline justify-between gap-2">
                           <p className="text-2xl font-extrabold tracking-tight text-[#0F3567]">
-                            {panel.currentNumber}
+                            {panel.currentNumber || '-'}
                           </p>
                           <span className="text-[11px] font-semibold text-[#1D5FAD]">
-                            {panel.room}
+                            {panel.room || '-'}
                           </span>
                         </div>
                       </div>
@@ -301,11 +325,17 @@ export function PatientQueuePage() {
                     <div className="mt-3 flex items-center justify-between rounded-xl bg-[#F8FAFD] px-3.5 py-2.5 text-xs">
                       <div>
                         <p className="text-[10px] text-slate-400">Berikutnya</p>
-                        <p className="font-extrabold text-[#0F3567]">{panel.nextNumber}</p>
+                        <p className="font-extrabold text-[#0F3567]">
+                          {panel.nextNumber || '-'}
+                        </p>
                       </div>
                       <div className="text-right">
                         <p className="text-[10px] text-slate-400">Sisa Antrean</p>
-                        <p className="font-extrabold text-[#0F3567]">{panel.remaining} Pasien</p>
+                        <p className="font-extrabold text-[#0F3567]">
+                          {panel.remaining === null || panel.remaining === undefined
+                            ? '-'
+                            : `${panel.remaining} Pasien`}
+                        </p>
                       </div>
                     </div>
                   </div>

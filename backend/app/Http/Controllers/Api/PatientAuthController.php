@@ -106,4 +106,32 @@ class PatientAuthController extends Controller
             'Profil pasien berhasil diperbarui.'
         );
     }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $patient = $request->user();
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'confirmed', Password::min(8)],
+        ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+            'new_password.required' => 'Kata sandi baru wajib diisi.',
+            'new_password.confirmed' => 'Konfirmasi kata sandi baru tidak sesuai.',
+            'new_password.min' => 'Kata sandi baru minimal 8 karakter.',
+        ]);
+
+        if (! Hash::check($validated['current_password'], $patient->password)) {
+            return $this->errorResponse(
+                'Kata sandi saat ini tidak sesuai.',
+                422,
+                ['current_password' => ['Kata sandi saat ini tidak sesuai.']]
+            );
+        }
+
+        $patient->password = $validated['new_password'];
+        $patient->save();
+
+        return $this->successResponse(null, 'Kata sandi pasien berhasil diperbarui.');
+    }
 }

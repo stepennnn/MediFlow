@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use App\Models\Reservation;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -100,8 +101,10 @@ class QueueController extends Controller
 
     public function staffIndex(Request $request): JsonResponse
     {
+        $targetDate = $this->resolveValidatedDate($request, $request->query('date'));
+
         $query = Reservation::with(['clinic', 'doctor', 'schedule'])
-            ->whereDate('appointment_date', $request->query('date', today()->toDateString()))
+            ->whereDate('appointment_date', $targetDate)
             ->whereNotIn('status', ['cancelled', 'canceled']);
 
         $clinicFilter = $request->query('clinic_id', $request->query('serviceId'));
@@ -109,7 +112,9 @@ class QueueController extends Controller
             $query->where('clinic_id', (int) $clinicFilter);
         }
 
-        $reservations = $query->orderBy('queue_number')->get();
+        $reservations = $query
+            ->orderBy('queue_number')
+            ->get();
 
         $items = $reservations->map(fn (Reservation $reservation) => $this->formatStaffQueueItem($reservation))->values();
 
@@ -136,6 +141,20 @@ class QueueController extends Controller
 
         if (in_array(strtolower($reservation->status), ['cancelled', 'canceled'], true)) {
             return $this->errorResponse('Antrean dari reservasi yang dibatalkan tidak dapat diubah.', 409);
+        }
+
+        if ($reservation->appointment_date && $reservation->appointment_date->gt(today())) {
+            return $this->errorResponse(
+                'Reservasi untuk tanggal mendatang belum dapat diproses sebelum tanggal kunjungannya.',
+                409
+            );
+        }
+
+        if ($reservation->appointment_date && $reservation->appointment_date->lt(today())) {
+            return $this->errorResponse(
+                'Antrean untuk tanggal lampau tidak dapat diubah statusnya.',
+                409
+            );
         }
 
         $nextQueueStatus = $this->normalizeQueueStatus($validated['status']);
@@ -170,7 +189,22 @@ class QueueController extends Controller
     public function callNext(Request $request): JsonResponse
     {
         $clinicFilter = $request->input('clinic_id', $request->input('serviceId', 'ALL'));
-        $targetDate = (string) $request->input('date', today()->toDateString());
+        $targetDate = $this->resolveValidatedDate($request, $request->input('date'));
+        $parsedDate = Carbon::createFromFormat('Y-m-d', $targetDate)->startOfDay();
+
+        if ($parsedDate->gt(today())) {
+            return $this->errorResponse(
+                'Antrean untuk tanggal mendatang belum dapat dipanggil pada hari ini.',
+                409
+            );
+        }
+
+        if ($parsedDate->lt(today())) {
+            return $this->errorResponse(
+                'Antrean untuk tanggal lampau tidak dapat dipanggil.',
+                409
+            );
+        }
 
         return DB::transaction(function () use ($clinicFilter, $targetDate): JsonResponse {
             $query = Reservation::with(['clinic', 'doctor', 'schedule'])
@@ -210,6 +244,26 @@ class QueueController extends Controller
                 'Antrean berikutnya berhasil dipanggil.'
             );
         });
+    }
+
+    private function resolveValidatedDate(Request $request, mixed $rawDate): string
+    {
+        if ($rawDate === null) {
+            return today()->toDateString();
+        }
+
+        $trimmed = trim((string) $rawDate);
+        if ($trimmed === '' || strtoupper($trimmed) === 'ALL') {
+            return today()->toDateString();
+        }
+
+        $request->validate([
+            'date' => ['date_format:Y-m-d'],
+        ], [
+            'date.date_format' => 'Format tanggal tidak valid. Gunakan format YYYY-MM-DD.',
+        ]);
+
+        return $trimmed;
     }
 
     private function maskPatientName(?string $name): string
@@ -285,6 +339,7 @@ class QueueController extends Controller
             'clinic_id' => (int) $reservation->clinic_id,
             'clinic_name' => $reservation->clinic?->name ?? '-',
             'room' => $reservation->schedule?->room ?? $reservation->doctor?->room ?? $reservation->clinic?->room ?? '-',
+            'date' => $reservation->appointment_date?->format('Y-m-d'),
             'status' => $statusLabels[$reservation->queue_status] ?? $reservation->queue_status,
             'called_at' => $reservation->queue_status === 'calling'
                 ? $reservation->updated_at?->format('H:i')

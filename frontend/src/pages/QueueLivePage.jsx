@@ -18,6 +18,7 @@ import { EmptyState } from '../components/common/EmptyState'
 import { ErrorBanner } from '../components/common/ErrorBanner'
 import { LoadingState } from '../components/common/LoadingState'
 import { QueueDetailModal } from '../components/modals/QueueDetailModal'
+import { USE_MOCK } from '../services/apiClient'
 import { clinicService } from '../services/clinicService'
 import { queueService } from '../services/queueService'
 
@@ -27,10 +28,19 @@ const STATUS_TABS = [
   { key: 'Selesai', label: 'Sudah Selesai' },
 ]
 
+function getLocalTodayIso() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 export function QueueLivePage() {
   const [queueItems, setQueueItems] = useState([])
   const [services, setServices] = useState([])
   const [selectedService, setSelectedService] = useState('ALL')
+  const [selectedDate, setSelectedDate] = useState(() => getLocalTodayIso())
   const [activeTab, setActiveTab] = useState('Menunggu')
   const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(true)
@@ -39,12 +49,19 @@ export function QueueLivePage() {
   const [feedback, setFeedback] = useState('')
   const [detailItem, setDetailItem] = useState(null)
 
+  const todayIso = getLocalTodayIso()
+  const isFutureDateSelected = !USE_MOCK && Boolean(selectedDate) && selectedDate > todayIso
+  const isItemFuture = useCallback(
+    (item) => !USE_MOCK && Boolean(item?.date) && item.date > todayIso,
+    [todayIso]
+  )
+
   const loadData = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
       const [queueData, serviceData] = await Promise.all([
-        queueService.getAll({ serviceId: selectedService }),
+        queueService.getAll({ serviceId: selectedService, date: selectedDate }),
         clinicService.getAll(),
       ])
       setQueueItems(queueData)
@@ -54,11 +71,14 @@ export function QueueLivePage() {
     } finally {
       setLoading(false)
     }
-  }, [selectedService])
+  }, [selectedService, selectedDate])
 
   useEffect(() => {
     let active = true
-    Promise.all([queueService.getAll({ serviceId: selectedService }), clinicService.getAll()])
+    Promise.all([
+      queueService.getAll({ serviceId: selectedService, date: selectedDate }),
+      clinicService.getAll(),
+    ])
       .then(([queueData, serviceData]) => {
         if (!active) return
         setQueueItems(queueData)
@@ -75,7 +95,7 @@ export function QueueLivePage() {
     return () => {
       active = false
     }
-  }, [selectedService])
+  }, [selectedService, selectedDate])
 
   const currentCalling = useMemo(
     () =>
@@ -149,11 +169,12 @@ export function QueueLivePage() {
   }
 
   const handleCallNext = async () => {
+    if (isFutureDateSelected) return
     setActionLoading(true)
     setError('')
     setFeedback('')
     try {
-      const called = await queueService.callNext(selectedService)
+      const called = await queueService.callNext(selectedService, selectedDate)
       await loadData()
       setFeedback(`Memanggil antrean berikutnya: ${called.queueNumber} (${called.patientName}).`)
     } catch (err) {
@@ -171,11 +192,15 @@ export function QueueLivePage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#1D5FAD]">
               Operasional Klinik
             </span>
-            <span className="text-slate-300">•</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#1D5FAD]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1D5FAD]" />
-              Data Simulasi
-            </span>
+            {USE_MOCK && (
+              <>
+                <span className="text-slate-300">•</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#1D5FAD]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1D5FAD]" />
+                  Data Simulasi
+                </span>
+              </>
+            )}
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#0F3567]">
             Manajemen Antrean Live
@@ -183,6 +208,17 @@ export function QueueLivePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {!USE_MOCK && (
+            <input
+              id="queue-date-filter"
+              type="date"
+              aria-label="Tanggal Operasional Antrean"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value || getLocalTodayIso())}
+              className="rounded-xl border border-slate-200/80 bg-[#F1F5FA] px-3 py-2 text-xs font-bold text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none sm:text-sm"
+            />
+          )}
+
           <div className="relative">
             <Filter className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#0F3567]" />
             <select
@@ -214,6 +250,13 @@ export function QueueLivePage() {
       </div>
 
       {error && <ErrorBanner message={error} onRetry={loadData} />}
+
+      {isFutureDateSelected && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
+          Menampilkan jadwal antrean mendatang sebagai informasi (read-only). Aksi pemanggilan dan
+          pemeriksaan hanya tersedia pada tanggal kunjungan.
+        </div>
+      )}
 
       {feedback && (
         <div className="rounded-xl border border-[#D6E4FF] bg-[#EEF3FF] px-4 py-3 text-xs font-semibold text-[#0F3567]">
@@ -300,7 +343,7 @@ export function QueueLivePage() {
                   size="sm"
                   icon={Volume2}
                   loading={actionLoading}
-                  disabled={!currentCalling}
+                  disabled={!currentCalling || isFutureDateSelected || isItemFuture(currentCalling)}
                   onClick={() => handleStatusChange(currentCalling.id, 'Sedang Dipanggil')}
                   className="py-2.5"
                 >
@@ -311,7 +354,7 @@ export function QueueLivePage() {
                   size="sm"
                   icon={ClipboardCheck}
                   loading={actionLoading}
-                  disabled={!currentCalling}
+                  disabled={!currentCalling || isFutureDateSelected || isItemFuture(currentCalling)}
                   onClick={() => handleStatusChange(currentCalling.id, 'Sedang Diperiksa')}
                   className="py-2.5"
                 >
@@ -322,7 +365,7 @@ export function QueueLivePage() {
                   size="sm"
                   icon={CheckCircle2}
                   loading={actionLoading}
-                  disabled={!currentCalling}
+                  disabled={!currentCalling || isFutureDateSelected || isItemFuture(currentCalling)}
                   onClick={() => handleStatusChange(currentCalling.id, 'Selesai')}
                   className="py-2.5"
                 >
@@ -333,7 +376,7 @@ export function QueueLivePage() {
                   size="sm"
                   icon={SkipForward}
                   loading={actionLoading}
-                  disabled={!currentCalling}
+                  disabled={!currentCalling || isFutureDateSelected || isItemFuture(currentCalling)}
                   onClick={() => handleStatusChange(currentCalling.id, 'Dilewati')}
                   className="py-2.5"
                 >
@@ -389,7 +432,7 @@ export function QueueLivePage() {
                   size="md"
                   icon={ArrowRight}
                   loading={actionLoading}
-                  disabled={!nextWaiting}
+                  disabled={!nextWaiting || isFutureDateSelected || isItemFuture(nextWaiting)}
                   onClick={handleCallNext}
                   className="w-full"
                 >
@@ -481,36 +524,42 @@ export function QueueLivePage() {
                         </td>
                         <td className="px-4 py-4 text-right">
                           <div className="inline-flex flex-wrap justify-end gap-1.5">
-                            {(item.status === 'Menunggu' || item.status === 'Dilewati') && (
-                              <Button
-                                variant="primary"
-                                size="sm"
-                                disabled={actionLoading}
-                                onClick={() => handleStatusChange(item.id, 'Sedang Dipanggil')}
-                              >
-                                Panggil
-                              </Button>
-                            )}
-                            {item.status === 'Sedang Dipanggil' && (
-                              <Button
-                                variant="mediumBlue"
-                                size="sm"
-                                disabled={actionLoading}
-                                onClick={() => handleStatusChange(item.id, 'Sedang Diperiksa')}
-                              >
-                                Mulai Periksa
-                              </Button>
-                            )}
-                            {item.status === 'Sedang Diperiksa' && (
-                              <Button
-                                variant="primary"
-                                size="sm"
-                                disabled={actionLoading}
-                                onClick={() => handleStatusChange(item.id, 'Selesai')}
-                              >
-                                Selesai
-                              </Button>
-                            )}
+                            {!isFutureDateSelected &&
+                              !isItemFuture(item) &&
+                              (item.status === 'Menunggu' || item.status === 'Dilewati') && (
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={actionLoading}
+                                  onClick={() => handleStatusChange(item.id, 'Sedang Dipanggil')}
+                                >
+                                  Panggil
+                                </Button>
+                              )}
+                            {!isFutureDateSelected &&
+                              !isItemFuture(item) &&
+                              item.status === 'Sedang Dipanggil' && (
+                                <Button
+                                  variant="mediumBlue"
+                                  size="sm"
+                                  disabled={actionLoading}
+                                  onClick={() => handleStatusChange(item.id, 'Sedang Diperiksa')}
+                                >
+                                  Mulai Periksa
+                                </Button>
+                              )}
+                            {!isFutureDateSelected &&
+                              !isItemFuture(item) &&
+                              item.status === 'Sedang Diperiksa' && (
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={actionLoading}
+                                  onClick={() => handleStatusChange(item.id, 'Selesai')}
+                                >
+                                  Selesai
+                                </Button>
+                              )}
                             <Button
                               variant="softBlue"
                               size="sm"
@@ -536,6 +585,7 @@ export function QueueLivePage() {
         item={detailItem}
         onUpdateStatus={handleStatusChange}
         updating={actionLoading}
+        canOperate={!isFutureDateSelected && !isItemFuture(detailItem)}
       />
     </div>
   )

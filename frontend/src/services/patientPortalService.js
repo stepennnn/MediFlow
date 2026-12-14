@@ -6,7 +6,13 @@ import {
   PATIENT_QUEUE_RECORDS,
   PATIENT_RESERVATIONS,
 } from '../data/patientMockData'
-import { USE_MOCK, httpRequest, simulateDelay } from './apiClient'
+import {
+  USE_MOCK,
+  patientHttpRequest,
+  publicHttpRequest,
+  simulateDelay,
+  unwrapData,
+} from './apiClient'
 
 const SESSION_KEY = 'mediflow_patient_session'
 const TOKEN_KEY = 'mediflow_patient_token'
@@ -22,6 +28,206 @@ const patientStore = {
   reservations: clone(PATIENT_RESERVATIONS),
 }
 
+const RESERVATION_STATUS_LABELS = {
+  pending: 'Menunggu',
+  confirmed: 'Dikonfirmasi',
+  checked_in: 'Check-In',
+  completed: 'Selesai',
+  cancelled: 'Dibatalkan',
+  canceled: 'Dibatalkan',
+}
+
+const QUEUE_STATUS_LABELS = {
+  waiting: 'Menunggu Dipanggil',
+  calling: 'Sedang Dipanggil',
+  examining: 'Sedang Diperiksa',
+  completed: 'Selesai Dilayani',
+  skipped: 'Dilewati',
+  cancelled: 'Dibatalkan',
+  canceled: 'Dibatalkan',
+}
+
+function mapReservationStatus(status) {
+  if (!status) return 'Dikonfirmasi'
+  return RESERVATION_STATUS_LABELS[String(status).toLowerCase()] || status
+}
+
+function mapQueueStatus(status) {
+  if (!status) return 'Menunggu Dipanggil'
+  return QUEUE_STATUS_LABELS[String(status).toLowerCase()] || status
+}
+
+export function adaptPatientUserFromApi(apiUser) {
+  if (!apiUser) return null
+  return {
+    id: Number(apiUser.id),
+    name: apiUser.name || '',
+    email: apiUser.email || '',
+    mrn: apiUser.mrn || '-',
+    category: 'Pasien Mandiri',
+    phone: apiUser.phone || '',
+    birthDate: apiUser.birth_date ? String(apiUser.birth_date).slice(0, 10) : '',
+    gender: apiUser.gender || 'Laki-laki',
+    address: apiUser.address || '',
+    status: apiUser.status || 'Aktif',
+    role: apiUser.role || 'pasien',
+    updatedAt: apiUser.updated_at || null,
+    verified: true,
+  }
+}
+
+export function adaptPublicClinicFromApi(apiClinic) {
+  return {
+    id: Number(apiClinic.id),
+    code: apiClinic.clinic_code || '',
+    name: apiClinic.name || '',
+    shortDesc: apiClinic.short_description || '',
+    room: apiClinic.room || '-',
+    fee: Number(apiClinic.fee ?? 0),
+    dailyQuota: Number(apiClinic.daily_quota ?? 20),
+    doctorCount: Number(apiClinic.doctors_count ?? 0),
+    schedulesCount: Number(apiClinic.schedules_count ?? 0),
+    status: apiClinic.status || 'Aktif',
+    currentQueue: '-',
+    nextQueue: '-',
+  }
+}
+
+export function adaptSessionFromApi(apiSession) {
+  const scheduleId = Number(apiSession.schedule_id ?? apiSession.id)
+  return {
+    id: scheduleId,
+    scheduleId,
+    date: apiSession.date || '',
+    label: apiSession.label || 'Sesi Praktik',
+    time: apiSession.hours || '',
+    room: apiSession.room || '-',
+    totalQuota: Number(apiSession.quota ?? 0),
+    filled: Number(apiSession.filled ?? 0),
+    remaining: Number(apiSession.remaining ?? 0),
+    status: apiSession.status || 'Tersedia',
+  }
+}
+
+export function adaptPublicDoctorFromApi(apiDoctor) {
+  return {
+    id: Number(apiDoctor.id),
+    doctorCode: apiDoctor.doctor_code || '',
+    clinicId: Number(apiDoctor.clinic_id),
+    clinicName: apiDoctor.clinic_name || '-',
+    name: apiDoctor.name || '',
+    specialty: apiDoctor.specialty || '',
+    room: apiDoctor.room || '-',
+    phone: apiDoctor.phone || '',
+    description: apiDoctor.description || '',
+    status: apiDoctor.status || 'Aktif',
+    scheduleDays: apiDoctor.schedule_days || '-',
+    scheduleHours: apiDoctor.schedule_hours || '-',
+    fee: Number(apiDoctor.fee ?? 0),
+    experience: apiDoctor.experience || '',
+    sipNumber: apiDoctor.sip_number || '-',
+    remainingQuota: Number(apiDoctor.available_quota ?? 0),
+    sessions: Array.isArray(apiDoctor.sessions) ? apiDoctor.sessions.map(adaptSessionFromApi) : [],
+  }
+}
+
+export function adaptReservationFromApi(apiRes) {
+  const rawBookingCode = String(apiRes.booking_code || '')
+  const bookingCode = rawBookingCode.startsWith('#') ? rawBookingCode : `#${rawBookingCode}`
+
+  return {
+    id: Number(apiRes.id),
+    scheduleId: apiRes.schedule_id ? Number(apiRes.schedule_id) : null,
+    bookingCode,
+    queueNumber: apiRes.queue_number || '-',
+    patientName: apiRes.patient_name || '-',
+    mrn: apiRes.mrn || '-',
+    clinicId: Number(apiRes.clinic_id),
+    clinicCode: apiRes.clinic_code || '',
+    clinicName: apiRes.clinic_name || '-',
+    doctorId: Number(apiRes.doctor_id),
+    doctorCode: apiRes.doctor_code || '',
+    doctorName: apiRes.doctor_name || '-',
+    room: apiRes.room || '-',
+    date: apiRes.date || apiRes.appointment_date || '',
+    sessionLabel: apiRes.session_label || '-',
+    timeSlot: apiRes.time_slot || '-',
+    status: mapReservationStatus(apiRes.status ?? apiRes.reservation_status),
+    rawStatus: apiRes.status ?? apiRes.reservation_status ?? null,
+    queueStatus: mapQueueStatus(apiRes.queue_status),
+    rawQueueStatus: apiRes.queue_status || null,
+    fee: Number(apiRes.fee ?? 0),
+    priorityLabel: 'Prioritas Terjadwal',
+  }
+}
+
+export function adaptQueuePanelFromApi(apiPanel) {
+  return {
+    id: apiPanel.id || `PANEL-${apiPanel.clinic_id}`,
+    clinicId: Number(apiPanel.clinic_id),
+    clinicCode: apiPanel.clinic_code || '',
+    clinicName: apiPanel.clinic_name || '-',
+    currentNumber: apiPanel.current_number || '-',
+    nextNumber: apiPanel.next_number || '-',
+    room: apiPanel.room || '-',
+    remaining:
+      apiPanel.remaining === undefined || apiPanel.remaining === null
+        ? null
+        : Number(apiPanel.remaining),
+    doctorName: apiPanel.doctor_name || '-',
+  }
+}
+
+export function adaptQueueLookupFromApi(apiLookup) {
+  const rawBookingCode = String(apiLookup.booking_code || '')
+  const bookingCode = rawBookingCode.startsWith('#') ? rawBookingCode : `#${rawBookingCode}`
+
+  return {
+    bookingCode,
+    queueNumber: apiLookup.queue_number || '-',
+    patientName: apiLookup.patient_name || '-',
+    mrn: apiLookup.mrn || '-',
+    clinicId: Number(apiLookup.clinic_id),
+    clinicCode: apiLookup.clinic_code || '',
+    clinicName: apiLookup.clinic_name || '-',
+    doctorName: apiLookup.doctor_name || '-',
+    room: apiLookup.room || '-',
+    reservationStatus: mapReservationStatus(apiLookup.reservation_status),
+    rawReservationStatus: apiLookup.reservation_status || null,
+    queueStatus: mapQueueStatus(apiLookup.queue_status),
+    rawQueueStatus: apiLookup.queue_status || null,
+    date: apiLookup.date || '',
+    sessionLabel: apiLookup.session_label || '-',
+    timeSlot: apiLookup.time_slot || '-',
+    currentCalling: apiLookup.current_calling || '-',
+    nextQueue: apiLookup.next_queue || '-',
+    aheadCount: Number(apiLookup.ahead_count ?? 0),
+    fee: Number(apiLookup.fee ?? 0),
+    priorityLabel: 'Prioritas Terjadwal',
+  }
+}
+
+function persistPatientSession(user, token = null, remember = null) {
+  if (remember !== null) {
+    const storage = remember ? localStorage : sessionStorage
+    const otherStorage = remember ? sessionStorage : localStorage
+    otherStorage.removeItem(SESSION_KEY)
+    otherStorage.removeItem(TOKEN_KEY)
+    storage.setItem(SESSION_KEY, JSON.stringify(user))
+    if (token) {
+      storage.setItem(TOKEN_KEY, token)
+    }
+    return
+  }
+
+  if (localStorage.getItem(SESSION_KEY)) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(user))
+  }
+  if (sessionStorage.getItem(SESSION_KEY)) {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(user))
+  }
+}
+
 export const patientPortalService = {
   getCurrentSession() {
     const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY)
@@ -35,14 +241,14 @@ export const patientPortalService = {
 
   async login({ email, password, remember }) {
     if (!USE_MOCK) {
-      const result = await httpRequest('/patient/login', {
+      const response = await publicHttpRequest('/patient/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password, remember }),
+        body: JSON.stringify({ email, password }),
       })
-      const storage = remember ? localStorage : sessionStorage
-      storage.setItem(SESSION_KEY, JSON.stringify(result.user))
-      storage.setItem(TOKEN_KEY, result.token)
-      return result.user
+      const data = unwrapData(response)
+      const user = adaptPatientUserFromApi(data.user)
+      persistPatientSession(user, data.token, Boolean(remember))
+      return user
     }
 
     await simulateDelay(320)
@@ -68,22 +274,27 @@ export const patientPortalService = {
       verified: matched.verified,
     }
 
-    const storage = remember ? localStorage : sessionStorage
-    const otherStorage = remember ? sessionStorage : localStorage
-    otherStorage.removeItem(SESSION_KEY)
-    otherStorage.removeItem(TOKEN_KEY)
-    storage.setItem(SESSION_KEY, JSON.stringify(user))
-    storage.setItem(TOKEN_KEY, `mock-patient-token-${matched.id}`)
+    persistPatientSession(user, `mock-patient-token-${matched.id}`, Boolean(remember))
     return user
   },
 
   async register(payload) {
     if (!USE_MOCK) {
-      const result = await httpRequest('/patient/register', {
+      const response = await publicHttpRequest('/patient/register', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          name: String(payload.name || '').trim(),
+          email: String(payload.email || '').trim(),
+          password: payload.password,
+          password_confirmation: payload.passwordConfirmation ?? payload.password,
+          phone: String(payload.phone || '').trim(),
+          birth_date: payload.birthDate ?? payload.birth_date,
+          gender: payload.gender,
+          address: String(payload.address || '').trim(),
+        }),
       })
-      return result.user
+      const data = unwrapData(response)
+      return adaptPatientUserFromApi(data.user)
     }
 
     await simulateDelay(360)
@@ -126,7 +337,7 @@ export const patientPortalService = {
 
   async logout() {
     if (!USE_MOCK) {
-      await httpRequest('/patient/logout', { method: 'POST' }).catch(() => null)
+      await patientHttpRequest('/patient/logout', { method: 'POST' }).catch(() => null)
     }
     localStorage.removeItem(SESSION_KEY)
     localStorage.removeItem(TOKEN_KEY)
@@ -134,12 +345,34 @@ export const patientPortalService = {
     sessionStorage.removeItem(TOKEN_KEY)
   },
 
+  async getProfile() {
+    if (!USE_MOCK) {
+      const response = await patientHttpRequest('/patient/profile')
+      const data = unwrapData(response)
+      const user = adaptPatientUserFromApi(data.user)
+      persistPatientSession(user)
+      return user
+    }
+    await simulateDelay(160)
+    return this.getCurrentSession() || clone(patientStore.accounts[0])
+  },
+
   async updateProfile(userId, payload) {
     if (!USE_MOCK) {
-      return httpRequest('/patient/profile', {
+      const response = await patientHttpRequest('/patient/profile', {
         method: 'PUT',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          name: String(payload.name || '').trim(),
+          phone: String(payload.phone || '').trim(),
+          birth_date: payload.birthDate ?? payload.birth_date,
+          gender: payload.gender,
+          address: String(payload.address || '').trim(),
+        }),
       })
+      const data = unwrapData(response)
+      const updated = adaptPatientUserFromApi(data.user)
+      persistPatientSession(updated)
+      return updated
     }
 
     await simulateDelay(260)
@@ -149,21 +382,21 @@ export const patientPortalService = {
     }
     const current = this.getCurrentSession() || patientStore.accounts[0]
     const updated = { ...current, ...payload }
-    if (localStorage.getItem(SESSION_KEY)) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(updated))
-    }
-    if (sessionStorage.getItem(SESSION_KEY)) {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(updated))
-    }
+    persistPatientSession(updated)
     return updated
   },
 
-  async updatePassword(userId, { currentPassword, newPassword }) {
+  async updatePassword(userId, { currentPassword, newPassword, confirmPassword }) {
     if (!USE_MOCK) {
-      return httpRequest('/patient/password', {
+      const response = await patientHttpRequest('/patient/password', {
         method: 'PUT',
-        body: JSON.stringify({ currentPassword, newPassword }),
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+          new_password_confirmation: confirmPassword ?? newPassword,
+        }),
       })
+      return unwrapData(response) ?? { updated: true }
     }
 
     await simulateDelay(260)
@@ -179,7 +412,9 @@ export const patientPortalService = {
 
   async getClinics() {
     if (!USE_MOCK) {
-      return httpRequest('/public/clinics')
+      const response = await publicHttpRequest('/public/clinics')
+      const items = unwrapData(response)
+      return (Array.isArray(items) ? items : []).map(adaptPublicClinicFromApi)
     }
     await simulateDelay(160)
     return clone(patientStore.clinics)
@@ -187,7 +422,9 @@ export const patientPortalService = {
 
   async getDoctors() {
     if (!USE_MOCK) {
-      return httpRequest('/public/doctors')
+      const response = await publicHttpRequest('/public/doctors')
+      const items = unwrapData(response)
+      return (Array.isArray(items) ? items : []).map(adaptPublicDoctorFromApi)
     }
     await simulateDelay(200)
     return clone(patientStore.doctors)
@@ -195,7 +432,9 @@ export const patientPortalService = {
 
   async getLiveQueuePanels() {
     if (!USE_MOCK) {
-      return httpRequest('/public/queue/panels')
+      const response = await publicHttpRequest('/public/queue/panels')
+      const items = unwrapData(response)
+      return (Array.isArray(items) ? items : []).map(adaptQueuePanelFromApi)
     }
     await simulateDelay(180)
     return clone(patientStore.livePanels)
@@ -203,7 +442,12 @@ export const patientPortalService = {
 
   async lookupBookingQueue(code) {
     if (!USE_MOCK) {
-      return httpRequest(`/public/queue/lookup?code=${encodeURIComponent(code)}`)
+      const clean = String(code || '').trim()
+      if (!clean) {
+        throw new Error('Masukkan kode booking terlebih dahulu.')
+      }
+      const response = await publicHttpRequest(`/public/queue/lookup?code=${encodeURIComponent(clean)}`)
+      return adaptQueueLookupFromApi(unwrapData(response))
     }
     await simulateDelay(220)
     const clean = String(code || '').trim().replace(/^#/, '').toUpperCase()
@@ -249,10 +493,15 @@ export const patientPortalService = {
 
   async createReservation(payload) {
     if (!USE_MOCK) {
-      return httpRequest('/patient/reservations', {
+      const scheduleId = Number(payload.schedule_id ?? payload.scheduleId)
+      const response = await patientHttpRequest('/patient/reservations', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          schedule_id: scheduleId,
+          patient_name: String(payload.patient_name ?? payload.patientName ?? '').trim(),
+        }),
       })
+      return adaptReservationFromApi(unwrapData(response))
     }
 
     await simulateDelay(300)
@@ -298,9 +547,32 @@ export const patientPortalService = {
     return clone(created)
   },
 
+  async cancelReservation(reservationId) {
+    if (!USE_MOCK) {
+      const response = await patientHttpRequest(`/patient/reservations/${reservationId}/cancel`, {
+        method: 'POST',
+      })
+      return adaptReservationFromApi(unwrapData(response))
+    }
+
+    await simulateDelay(240)
+    const idx = patientStore.reservations.findIndex((item) => String(item.id) === String(reservationId))
+    if (idx === -1) {
+      throw new Error('Data reservasi tidak ditemukan.')
+    }
+    patientStore.reservations[idx] = {
+      ...patientStore.reservations[idx],
+      status: 'Dibatalkan',
+      queueStatus: 'Dibatalkan',
+    }
+    return clone(patientStore.reservations[idx])
+  },
+
   async getReservations() {
     if (!USE_MOCK) {
-      return httpRequest('/patient/reservations')
+      const response = await patientHttpRequest('/patient/reservations')
+      const items = unwrapData(response)
+      return (Array.isArray(items) ? items : []).map(adaptReservationFromApi)
     }
     await simulateDelay(200)
     return clone(patientStore.reservations)
@@ -308,10 +580,12 @@ export const patientPortalService = {
 
   async getTicketByCode(rawCode) {
     if (!USE_MOCK) {
-      return httpRequest(`/patient/tickets/${encodeURIComponent(rawCode)}`)
+      const clean = String(rawCode || '').replace(/^#/, '').trim()
+      const response = await patientHttpRequest(`/patient/tickets/${encodeURIComponent(clean)}`)
+      return adaptReservationFromApi(unwrapData(response))
     }
     await simulateDelay(180)
-    const clean = decodeURIComponent(String(rawCode || '')).replace(/^#/, '').toUpperCase()
+    const clean = String(rawCode || '').replace(/^#/, '').trim().toUpperCase()
     const match =
       patientStore.reservations.find(
         (item) => item.bookingCode.replace(/^#/, '').toUpperCase() === clean

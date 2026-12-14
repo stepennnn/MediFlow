@@ -51,6 +51,7 @@ Route::prefix('patient')
         Route::post('/logout', [PatientAuthController::class, 'logout']);
         Route::get('/profile', [PatientAuthController::class, 'profile']);
         Route::put('/profile', [PatientAuthController::class, 'updateProfile']);
+        Route::put('/password', [PatientAuthController::class, 'updatePassword']);
 
         Route::get('/reservations', [ReservationController::class, 'index']);
         Route::post('/reservations', [ReservationController::class, 'store']);

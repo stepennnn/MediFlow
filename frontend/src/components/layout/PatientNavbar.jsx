@@ -48,6 +48,20 @@ export function PatientNavbar() {
     navigate('/')
   }
 
+  const handleProtectedNav = (targetPath) => {
+    setMobileOpen(false)
+    if (isPatientAuthenticated) {
+      navigate(targetPath)
+      return
+    }
+    navigate(`/login?returnUrl=${encodeURIComponent(targetPath)}`, {
+      state: {
+        returnUrl: targetPath,
+        authNotice: 'Silakan masuk terlebih dahulu untuk melanjutkan ke halaman yang Anda pilih.',
+      },
+    })
+  }
+
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
@@ -122,6 +136,10 @@ export function PatientNavbar() {
             </div>
           ) : (
             <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                Belum Login
+              </span>
               <Link
                 to="/login"
                 className="text-xs font-bold text-[#0F3567] transition-colors hover:text-[#1D5FAD]"
@@ -178,20 +196,20 @@ export function PatientNavbar() {
             >
               Direktori Dokter
             </Link>
-            <Link
-              to="/antrean"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2 text-sm font-bold text-slate-700 hover:bg-[#F4F7FC]"
+            <button
+              type="button"
+              onClick={() => handleProtectedNav('/antrean')}
+              className="rounded-xl px-3 py-2 text-left text-sm font-bold text-slate-700 hover:bg-[#F4F7FC]"
             >
               Cek Antrean
-            </Link>
-            <Link
-              to="/reservasi"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2 text-sm font-bold text-slate-700 hover:bg-[#F4F7FC]"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleProtectedNav('/reservasi')}
+              className="rounded-xl px-3 py-2 text-left text-sm font-bold text-slate-700 hover:bg-[#F4F7FC]"
             >
               Buat Reservasi
-            </Link>
+            </button>
 
             <div className="my-2 border-t border-slate-100" />
 
@@ -220,17 +238,23 @@ export function PatientNavbar() {
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center gap-2 pt-1">
-                <Link to="/login" onClick={() => setMobileOpen(false)} className="flex-1">
-                  <Button variant="softBlue" size="sm" className="w-full font-bold">
-                    Masuk Pasien
-                  </Button>
-                </Link>
-                <Link to="/register" onClick={() => setMobileOpen(false)} className="flex-1">
-                  <Button variant="primary" size="sm" className="w-full font-bold">
-                    Daftar
-                  </Button>
-                </Link>
+              <div className="space-y-2 pt-1">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                  <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                  Status Akun: Belum Login
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link to="/login" onClick={() => setMobileOpen(false)} className="flex-1">
+                    <Button variant="softBlue" size="sm" className="w-full font-bold">
+                      Masuk Pasien
+                    </Button>
+                  </Link>
+                  <Link to="/register" onClick={() => setMobileOpen(false)} className="flex-1">
+                    <Button variant="primary" size="sm" className="w-full font-bold">
+                      Daftar
+                    </Button>
+                  </Link>
+                </div>
               </div>
             )}
           </div>

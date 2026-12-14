@@ -24,6 +24,7 @@ import landingClinicImg from '../assets/patient/landing/landing page section-2.p
 import landingStepsImg from '../assets/patient/landing/landing page section-3.png'
 import landingWaitingRoomImg from '../assets/patient/landing/landing page section-4.png'
 import { Button } from '../components/common/Button'
+import { usePatientAuth } from '../context/usePatientAuth'
 
 const LANDING_CLINICS = [
   {
@@ -104,6 +105,20 @@ const TRANSPARENCY_FEATURES = [
 export function PatientLandingPage() {
   const { hash } = useLocation()
   const navigate = useNavigate()
+  const { isPatientAuthenticated } = usePatientAuth()
+
+  const navigateWithPatientAuth = (targetPath) => {
+    if (isPatientAuthenticated) {
+      navigate(targetPath)
+      return
+    }
+    navigate(`/login?returnUrl=${encodeURIComponent(targetPath)}`, {
+      state: {
+        returnUrl: targetPath,
+        authNotice: 'Silakan masuk terlebih dahulu untuk melanjutkan ke halaman yang Anda pilih.',
+      },
+    })
+  }
 
   useEffect(() => {
     if (hash === '#layanan') {
@@ -134,25 +149,23 @@ export function PatientLandingPage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/reservasi">
-                <Button
-                  size="lg"
-                  icon={CalendarCheck}
-                  className="bg-[#FDE047] font-extrabold text-[#0B2C5A] hover:bg-[#FACC15]"
-                >
-                  Buat Reservasi Sekarang
-                </Button>
-              </Link>
-              <Link to="/antrean">
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  icon={Ticket}
-                  className="border border-white/20 bg-white/10 font-bold text-white hover:bg-white/20"
-                >
-                  Cek Nomor Antrean
-                </Button>
-              </Link>
+              <Button
+                size="lg"
+                icon={CalendarCheck}
+                onClick={() => navigateWithPatientAuth('/reservasi')}
+                className="bg-[#FDE047] font-extrabold text-[#0B2C5A] hover:bg-[#FACC15]"
+              >
+                Buat Reservasi Sekarang
+              </Button>
+              <Button
+                variant="ghost"
+                size="lg"
+                icon={Ticket}
+                onClick={() => navigateWithPatientAuth('/antrean')}
+                className="border border-white/20 bg-white/10 font-bold text-white hover:bg-white/20"
+              >
+                Cek Nomor Antrean
+              </Button>
             </div>
 
             <div className="mt-10 flex flex-wrap items-center gap-8 border-t border-white/10 pt-6">
@@ -230,7 +243,7 @@ export function PatientLandingPage() {
                   <button
                     key={clinic.id}
                     type="button"
-                    onClick={() => navigate(`/reservasi?poli=${clinic.id}`)}
+                    onClick={() => navigateWithPatientAuth(`/reservasi?poli=${clinic.id}`)}
                     className="group flex flex-col justify-between rounded-2xl bg-[#F4F7FC] p-5 text-left transition-all hover:-translate-y-0.5 hover:bg-[#EEF3FF]"
                   >
                     <div>
@@ -255,7 +268,7 @@ export function PatientLandingPage() {
 
             <button
               type="button"
-              onClick={() => navigate('/reservasi')}
+              onClick={() => navigateWithPatientAuth('/reservasi')}
               className="mt-4 flex w-full flex-col items-start justify-between gap-4 rounded-2xl bg-[#F4F7FC] p-5 text-left transition-colors hover:bg-[#EEF3FF] sm:flex-row sm:items-center"
             >
               <div className="flex items-center gap-3.5">
@@ -369,11 +382,15 @@ export function PatientLandingPage() {
             </div>
 
             <div className="mt-6">
-              <Link to="/antrean">
-                <Button variant="primary" size="md" icon={Search} className="font-bold">
-                  Buka Pelacak Antrean Publik
-                </Button>
-              </Link>
+              <Button
+                variant="primary"
+                size="md"
+                icon={Search}
+                onClick={() => navigateWithPatientAuth('/antrean')}
+                className="font-bold"
+              >
+                Buka Pelacak Antrean Publik
+              </Button>
             </div>
           </div>
 
@@ -443,7 +460,7 @@ export function PatientLandingPage() {
                   Daftar Sekarang
                 </Button>
               </Link>
-              <a href="https://wa.me/6281123456789" target="_blank" rel="noreferrer">
+              <a href="https://wa.me/628132018560" target="_blank" rel="noreferrer">
                 <Button
                   variant="ghost"
                   size="lg"
@@ -456,6 +473,15 @@ export function PatientLandingPage() {
             </div>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-blue-200/80">
+              <a
+                href="https://wa.me/628132018560"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 hover:text-white hover:underline"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-[#FDE047]" />
+                WhatsApp Helpdesk: +628132018560
+              </a>
               <span className="inline-flex items-center gap-1.5">
                 <PhoneCall className="h-3.5 w-3.5 text-[#FDE047]" />
                 Emergency 24 Jam: 1500-119

@@ -33,11 +33,20 @@ class StaffDashboardController extends Controller
         $totalClinics = Clinic::count();
         $activeClinics = Clinic::where('status', 'Aktif')->count();
 
-        $waiting = $todayReservations
+        $isCanceled = static fn (Reservation $reservation): bool => in_array(strtolower((string) $reservation->status), ['cancelled', 'canceled'], true)
+            || in_array(strtolower((string) $reservation->queue_status), ['cancelled', 'canceled'], true);
+
+        $isCompleted = static fn (Reservation $reservation): bool => ! $isCanceled($reservation)
+            && (strtolower((string) $reservation->status) === 'completed'
+                || strtolower((string) $reservation->queue_status) === 'completed');
+
+        $activeTodayReservations = $todayReservations->reject($isCanceled);
+
+        $waiting = $activeTodayReservations
             ->where('queue_status', 'waiting')
             ->sortBy('queue_number');
 
-        $calling = $todayReservations->firstWhere('queue_status', 'calling');
+        $calling = $activeTodayReservations->firstWhere('queue_status', 'calling');
         $next = $waiting->first();
 
         $recentReservations = Reservation::with('clinic')
@@ -49,20 +58,28 @@ class StaffDashboardController extends Controller
                 'booking_code' => $reservation->booking_code,
                 'patient_name' => $reservation->patient_name,
                 'clinic_name' => $reservation->clinic?->name ?? '-',
+                'appointment_date' => $reservation->appointment_date?->format('Y-m-d'),
                 'status' => $reservation->status,
             ])
             ->values();
 
+        $weekStart = $today->copy()->subDays(6);
+        $weeklyReservationsByDate = Reservation::query()
+            ->whereBetween('appointment_date', [$weekStart->toDateString(), $today->toDateString()])
+            ->get()
+            ->groupBy(fn (Reservation $reservation) => $reservation->appointment_date?->format('Y-m-d'));
+
         $dayLabels = [1 => 'Sen', 2 => 'Sel', 3 => 'Rab', 4 => 'Kam', 5 => 'Jum', 6 => 'Sab', 7 => 'Min'];
-        $weeklyVisits = collect(range(6, 0))->map(function (int $daysAgo) use ($dayLabels) {
-            $date = today()->subDays($daysAgo);
-            $dayReservations = Reservation::whereDate('appointment_date', $date)->get();
+        $weeklyVisits = collect(range(6, 0))->map(function (int $daysAgo) use ($today, $dayLabels, $weeklyReservationsByDate, $isCanceled, $isCompleted) {
+            $date = $today->copy()->subDays($daysAgo);
+            $dateString = $date->toDateString();
+            $dayReservations = $weeklyReservationsByDate->get($dateString, collect());
 
             return [
-                'date' => $date->toDateString(),
+                'date' => $dateString,
                 'day' => $dayLabels[$date->dayOfWeekIso],
-                'visits' => $dayReservations->count(),
-                'completed' => $dayReservations->where('queue_status', 'completed')->count(),
+                'visits' => $dayReservations->reject($isCanceled)->count(),
+                'completed' => $dayReservations->filter($isCompleted)->count(),
             ];
         })->values();
 
@@ -72,7 +89,7 @@ class StaffDashboardController extends Controller
                 'active_patients' => $activePatients,
                 'active_doctors' => $activeDoctors,
                 'total_doctors' => $totalDoctors,
-                'today_reservations' => $todayReservations->count(),
+                'today_reservations' => $activeTodayReservations->count(),
                 'waiting_queue' => $waiting->count(),
                 'active_clinics_count' => $activeClinics,
                 'total_clinics_count' => $totalClinics,
@@ -90,7 +107,7 @@ class StaffDashboardController extends Controller
                     'clinic_name' => $next->clinic?->name ?? '-',
                     'patient_name' => $next->patient_name,
                 ] : null,
-                'completed_count' => $todayReservations->where('queue_status', 'completed')->count(),
+                'completed_count' => $todayReservations->filter($isCompleted)->count(),
                 'waiting_count' => $waiting->count(),
             ],
             'recent_reservations' => $recentReservations,

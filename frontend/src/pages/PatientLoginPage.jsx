@@ -5,6 +5,16 @@ import loginPatientImg from '../assets/patient/login/login pasien.jpeg'
 import { Button } from '../components/common/Button'
 import { usePatientAuth } from '../context/usePatientAuth'
 
+function resolveSafeReturnUrl(location) {
+  const fromState = location.state?.returnUrl
+  const fromQuery = new URLSearchParams(location.search).get('returnUrl')
+  const candidate = String(fromState || fromQuery || '').trim()
+  if (candidate.startsWith('/') && !candidate.startsWith('//') && candidate !== '/login') {
+    return candidate
+  }
+  return '/dokter'
+}
+
 export function PatientLoginPage() {
   const { isPatientAuthenticated, login } = usePatientAuth()
   const navigate = useNavigate()
@@ -12,6 +22,8 @@ export function PatientLoginPage() {
 
   const registeredEmail = location.state?.registeredEmail || ''
   const registeredSuccess = Boolean(location.state?.registeredSuccess)
+  const authNotice = location.state?.authNotice || ''
+  const returnUrl = resolveSafeReturnUrl(location)
 
   const [email, setEmail] = useState(registeredEmail)
   const [password, setPassword] = useState('')
@@ -22,11 +34,11 @@ export function PatientLoginPage() {
   const [notice, setNotice] = useState(
     registeredSuccess
       ? 'Pendaftaran akun berhasil! Silakan masuk menggunakan email dan kata sandi Anda.'
-      : ''
+      : authNotice
   )
 
   if (isPatientAuthenticated) {
-    return <Navigate to="/dokter" replace />
+    return <Navigate to={returnUrl} replace />
   }
 
   const handleSubmit = async (event) => {
@@ -42,7 +54,7 @@ export function PatientLoginPage() {
     setLoading(true)
     try {
       await login({ email, password, remember })
-      navigate('/dokter', { replace: true })
+      navigate(returnUrl, { replace: true })
     } catch (err) {
       setError(err.message || 'Gagal masuk ke portal pasien.')
     } finally {
@@ -189,7 +201,7 @@ export function PatientLoginPage() {
                     type="button"
                     onClick={() =>
                       setNotice(
-                        'Tautan pemulihan kata sandi dapat diminta melalui WhatsApp Bantuan +62 811-2345-6789.'
+                        'Tautan pemulihan kata sandi dapat diminta melalui WhatsApp Bantuan +628132018560.'
                       )
                     }
                     className="text-xs font-bold text-[#1D5FAD] hover:text-[#0F3567]"

@@ -19,6 +19,7 @@ import { Button } from '../components/common/Button'
 import { ErrorBanner } from '../components/common/ErrorBanner'
 import { LoadingState } from '../components/common/LoadingState'
 import { usePatientAuth } from '../context/usePatientAuth'
+import { USE_MOCK } from '../services/apiClient'
 import { patientPortalService } from '../services/patientPortalService'
 import { formatDate, getInitials } from '../utils/formatters'
 
@@ -29,13 +30,82 @@ const STEPS = [
   { id: 4, title: 'Konfirmasi Tiket', short: 'LANGKAH 4' },
 ]
 
+function getLocalTodayDate() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const UNAVAILABLE_SESSION_STATUSES = new Set([
+  'tutup',
+  'libur',
+  'selesai',
+  'penuh',
+  'closed',
+  'holiday',
+  'completed',
+  'cancelled',
+])
+
+function isPositiveInteger(value) {
+  const num = Number(value)
+  return Number.isInteger(num) && num > 0
+}
+
+function isSessionBookable(session) {
+  if (!session) return false
+  const hasValidId = USE_MOCK
+    ? Boolean(String(session.id ?? '').trim())
+    : isPositiveInteger(session.id)
+  if (!hasValidId) return false
+  if (Number(session.remaining ?? 0) <= 0) return false
+  const normalizedStatus = String(session.status ?? '').trim().toLowerCase()
+  return !UNAVAILABLE_SESSION_STATUSES.has(normalizedStatus)
+}
+
+function getBookableDatesForDoctor(doc) {
+  if (!doc?.sessions?.length) return []
+  const dates = doc.sessions
+    .filter((s) => Boolean(s.date) && isSessionBookable(s))
+    .map((s) => s.date)
+  return Array.from(new Set(dates)).sort()
+}
+
+function pickValidDateAndSession(doc, preferredDate) {
+  const fallbackDate = preferredDate || getLocalTodayDate()
+  if (!doc?.sessions?.length) {
+    return { date: fallbackDate, sessionId: '' }
+  }
+
+  if (USE_MOCK) {
+    const firstBookable = doc.sessions.find(isSessionBookable)
+    return {
+      date: fallbackDate,
+      sessionId: firstBookable ? firstBookable.id : '',
+    }
+  }
+
+  const availableDates = getBookableDatesForDoctor(doc)
+  const chosenDate = availableDates.includes(fallbackDate)
+    ? fallbackDate
+    : availableDates[0] || fallbackDate
+  const firstOnDate = doc.sessions.find((s) => s.date === chosenDate && isSessionBookable(s))
+
+  return {
+    date: chosenDate,
+    sessionId: firstOnDate ? firstOnDate.id : '',
+  }
+}
+
 export function PatientReservationPage() {
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
   const { patient } = usePatientAuth()
 
-  const preselectedClinic = location.state?.clinicId || searchParams.get('poli') || 'POLI-PD'
+  const preselectedClinic = location.state?.clinicId || searchParams.get('poli') || ''
   const preselectedDoctor = location.state?.doctorId || searchParams.get('dokter') || ''
 
   const [clinics, setClinics] = useState([])
@@ -45,12 +115,12 @@ export function PatientReservationPage() {
   const [error, setError] = useState('')
 
   const [step, setStep] = useState(1)
-  const [selectedClinicId, setSelectedClinicId] = useState(preselectedClinic)
-  const [selectedDoctorId, setSelectedDoctorId] = useState(preselectedDoctor || 'PDOK-01')
-  const [selectedDate, setSelectedDate] = useState('2026-12-08')
+  const [selectedClinicId, setSelectedClinicId] = useState('')
+  const [selectedDoctorId, setSelectedDoctorId] = useState('')
+  const [selectedDate, setSelectedDate] = useState(() => getLocalTodayDate())
   const [selectedSessionId, setSelectedSessionId] = useState('')
-  const [patientName, setPatientName] = useState(patient?.name || 'Bpk. Ahmad Fauzi')
-  const [patientPhone, setPatientPhone] = useState(patient?.phone || '0812-3456-7890')
+  const [patientName, setPatientName] = useState(patient?.name || '')
+  const [patientPhone, setPatientPhone] = useState(patient?.phone || '')
   const [complaint, setComplaint] = useState('')
   const [agreed, setAgreed] = useState(true)
 
@@ -62,17 +132,42 @@ export function PatientReservationPage() {
         setClinics(clinicData)
         setDoctors(doctorData)
 
+        const matchedClinic = preselectedClinic
+          ? clinicData.find(
+              (c) =>
+                String(c.id) === String(preselectedClinic) ||
+                String(c.code || '').toUpperCase() === String(preselectedClinic).toUpperCase()
+            )
+          : null
+
+        const matchedPreselectedDoctor = preselectedDoctor
+          ? doctorData.find(
+              (d) =>
+                (String(d.id) === String(preselectedDoctor) ||
+                  String(d.doctorCode || '').toUpperCase() === String(preselectedDoctor).toUpperCase()) &&
+                d.remainingQuota > 0
+            )
+          : null
+
         const targetDoc =
-          doctorData.find((d) => d.id === preselectedDoctor && d.remainingQuota > 0) ||
-          doctorData.find((d) => d.clinicId === preselectedClinic && d.remainingQuota > 0) ||
-          doctorData.find((d) => d.remainingQuota > 0)
+          matchedPreselectedDoctor ||
+          (matchedClinic
+            ? doctorData.find(
+                (d) => String(d.clinicId) === String(matchedClinic.id) && d.remainingQuota > 0
+              )
+            : null) ||
+          doctorData.find((d) => d.remainingQuota > 0) ||
+          doctorData[0] ||
+          null
 
         if (targetDoc) {
           setSelectedClinicId(targetDoc.clinicId)
           setSelectedDoctorId(targetDoc.id)
-          if (targetDoc.sessions?.[0]) {
-            setSelectedSessionId(targetDoc.sessions[0].id)
-          }
+          const initialSelection = pickValidDateAndSession(targetDoc, getLocalTodayDate())
+          setSelectedDate(initialSelection.date)
+          setSelectedSessionId(initialSelection.sessionId)
+        } else if (matchedClinic || clinicData[0]) {
+          setSelectedClinicId((matchedClinic || clinicData[0]).id)
         }
       })
       .catch((err) => {
@@ -88,34 +183,45 @@ export function PatientReservationPage() {
   }, [preselectedClinic, preselectedDoctor])
 
   const selectedClinic = useMemo(
-    () => clinics.find((c) => c.id === selectedClinicId) || clinics[0] || null,
+    () => clinics.find((c) => String(c.id) === String(selectedClinicId)) || clinics[0] || null,
     [clinics, selectedClinicId]
   )
 
   const clinicDoctors = useMemo(
-    () => doctors.filter((d) => d.clinicId === selectedClinicId),
-    [doctors, selectedClinicId]
+    () => doctors.filter((d) => String(d.clinicId) === String(selectedClinic?.id)),
+    [doctors, selectedClinic]
   )
 
   const selectedDoctor = useMemo(
     () =>
-      doctors.find((d) => d.id === selectedDoctorId) ||
+      clinicDoctors.find((d) => String(d.id) === String(selectedDoctorId)) ||
       clinicDoctors.find((d) => d.remainingQuota > 0) ||
       clinicDoctors[0] ||
       null,
-    [doctors, selectedDoctorId, clinicDoctors]
+    [selectedDoctorId, clinicDoctors]
   )
 
+  const availableDates = useMemo(
+    () => (USE_MOCK ? [] : getBookableDatesForDoctor(selectedDoctor)),
+    [selectedDoctor]
+  )
+
+  const sessionsForSelectedDate = useMemo(() => {
+    const allSessions = selectedDoctor?.sessions || []
+    if (USE_MOCK) return allSessions
+    return allSessions.filter((s) => s.date === selectedDate)
+  }, [selectedDoctor, selectedDate])
+
   const selectedSession = useMemo(() => {
-    if (!selectedDoctor?.sessions?.length) return null
-    return (
-      selectedDoctor.sessions.find((s) => s.id === selectedSessionId) ||
-      selectedDoctor.sessions[0]
+    if (!sessionsForSelectedDate.length) return null
+    const exact = sessionsForSelectedDate.find(
+      (s) => String(s.id) === String(selectedSessionId) && isSessionBookable(s)
     )
-  }, [selectedDoctor, selectedSessionId])
+    return exact || sessionsForSelectedDate.find(isSessionBookable) || null
+  }, [sessionsForSelectedDate, selectedSessionId])
 
   const estimatedQueue = useMemo(() => {
-    if (!selectedClinic) return 'A-014'
+    if (!USE_MOCK || !selectedClinic) return null
     if (selectedClinic.id === 'POLI-PD') return 'A-014'
     const num = Number((selectedClinic.nextQueue || 'A-014').split('-')[1] || 14) + 1
     return `${selectedClinic.code}-${String(num).padStart(3, '0')}`
@@ -123,17 +229,35 @@ export function PatientReservationPage() {
 
   const handleSelectClinic = (clinicId) => {
     setSelectedClinicId(clinicId)
-    const availableDoc = doctors.find((d) => d.clinicId === clinicId && d.remainingQuota > 0)
+    const availableDoc =
+      doctors.find((d) => String(d.clinicId) === String(clinicId) && d.remainingQuota > 0) ||
+      doctors.find((d) => String(d.clinicId) === String(clinicId))
     if (availableDoc) {
       setSelectedDoctorId(availableDoc.id)
-      setSelectedSessionId(availableDoc.sessions?.[0]?.id || '')
+      const next = pickValidDateAndSession(availableDoc, selectedDate)
+      setSelectedDate(next.date)
+      setSelectedSessionId(next.sessionId)
+    } else {
+      setSelectedDoctorId('')
+      setSelectedSessionId('')
     }
   }
 
   const handleSelectDoctor = (doc) => {
     if (doc.remainingQuota <= 0) return
     setSelectedDoctorId(doc.id)
-    setSelectedSessionId(doc.sessions?.[0]?.id || '')
+    const next = pickValidDateAndSession(doc, selectedDate)
+    setSelectedDate(next.date)
+    setSelectedSessionId(next.sessionId)
+  }
+
+  const handleDateChange = (nextDate) => {
+    setSelectedDate(nextDate)
+    const sessions = selectedDoctor?.sessions || []
+    const firstValid = USE_MOCK
+      ? sessions.find(isSessionBookable)
+      : sessions.find((s) => s.date === nextDate && isSessionBookable(s))
+    setSelectedSessionId(firstValid ? firstValid.id : '')
   }
 
   const handleResetAll = () => {
@@ -145,8 +269,26 @@ export function PatientReservationPage() {
   const handleConfirmTicket = async () => {
     setError('')
     if (!selectedClinic || !selectedDoctor || !selectedSession || !selectedDate) {
-      setError('Mohon lengkapi pilihan poliklinik, dokter, tanggal, dan sesi praktik.')
+      setError('Mohon lengkapi pilihan poliklinik, dokter, tanggal, dan sesi praktik yang tersedia.')
       return
+    }
+    if (selectedDate < getLocalTodayDate()) {
+      setError('Tanggal kunjungan tidak boleh lebih awal dari hari ini.')
+      return
+    }
+    if (!isSessionBookable(selectedSession)) {
+      setError('Sesi praktik yang dipilih sudah penuh atau tidak tersedia.')
+      return
+    }
+    if (!USE_MOCK) {
+      if (!isPositiveInteger(selectedSession.id)) {
+        setError('ID jadwal praktik tidak valid. Silakan pilih ulang sesi praktik.')
+        return
+      }
+      if (selectedSession.date !== selectedDate) {
+        setError('Sesi praktik tidak sesuai dengan tanggal kunjungan yang dipilih. Silakan pilih ulang sesi.')
+        return
+      }
     }
     if (!patientName.trim()) {
       setError('Mohon isi nama lengkap pasien pada langkah konfirmasi.')
@@ -159,19 +301,26 @@ export function PatientReservationPage() {
 
     setSubmitting(true)
     try {
-      const created = await patientPortalService.createReservation({
-        clinicId: selectedClinic.id,
-        clinicName: selectedClinic.name,
-        doctorId: selectedDoctor.id,
-        doctorName: selectedDoctor.name,
-        date: selectedDate,
-        sessionLabel: selectedSession.label,
-        timeSlot: selectedSession.time,
-        patientName,
-        mrn: patient?.mrn || 'MF-88219',
-        phone: patientPhone,
-        complaint,
-      })
+      const payload = USE_MOCK
+        ? {
+            clinicId: selectedClinic.id,
+            clinicName: selectedClinic.name,
+            doctorId: selectedDoctor.id,
+            doctorName: selectedDoctor.name,
+            date: selectedDate,
+            sessionLabel: selectedSession.label,
+            timeSlot: selectedSession.time,
+            patientName: patientName.trim(),
+            mrn: patient?.mrn || 'MF-88219',
+            phone: patientPhone,
+            complaint,
+          }
+        : {
+            schedule_id: Number(selectedSession.id),
+            patient_name: patientName.trim(),
+          }
+
+      const created = await patientPortalService.createReservation(payload)
       navigate(`/tiket/${encodeURIComponent(created.bookingCode)}`, {
         state: { ticket: created },
       })
@@ -452,10 +601,32 @@ export function PatientReservationPage() {
                   </label>
                   <input
                     type="date"
+                    min={getLocalTodayDate()}
                     value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
+                    onChange={(e) => handleDateChange(e.target.value)}
                     className="w-full rounded-xl border border-transparent bg-[#F4F7FC] px-4 py-2.5 text-sm font-semibold text-[#0F3567] focus:border-[#0F3567] focus:bg-white focus:outline-none"
                   />
+                  {!USE_MOCK && availableDates.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {availableDates.map((dateOpt) => {
+                        const activeDate = dateOpt === selectedDate
+                        return (
+                          <button
+                            key={dateOpt}
+                            type="button"
+                            onClick={() => handleDateChange(dateOpt)}
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                              activeDate
+                                ? 'bg-[#0B2C5A] text-white'
+                                : 'bg-[#EEF3FF] text-[#1D5FAD] hover:bg-[#DCE8FF]'
+                            }`}
+                          >
+                            {formatDate(dateOpt)}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -463,36 +634,46 @@ export function PatientReservationPage() {
                     <Clock className="h-4 w-4 text-[#1D5FAD]" />
                     Pilih Sesi Praktik Tersedia
                   </label>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {(selectedDoctor?.sessions || []).map((session) => {
-                      const active = selectedSession?.id === session.id
-                      return (
-                        <button
-                          key={session.id}
-                          type="button"
-                          disabled={session.remaining <= 0}
-                          onClick={() => setSelectedSessionId(session.id)}
-                          className={`rounded-2xl border p-4 text-left transition-all ${
-                            active
-                              ? 'border-2 border-[#0B2C5A] bg-[#F2F6FF]'
-                              : 'border-transparent bg-[#F4F7FC] hover:bg-[#EEF3FF]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm font-extrabold text-[#0F3567]">
-                              {session.label}
-                            </span>
-                            <Badge variant={session.remaining > 0 ? 'softBlue' : 'red'}>
-                              Sisa {session.remaining}
-                            </Badge>
-                          </div>
-                          <p className="mt-1 text-xs font-semibold text-slate-500">
-                            {session.time}
-                          </p>
-                        </button>
-                      )
-                    })}
-                  </div>
+                  {sessionsForSelectedDate.length === 0 ? (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs font-medium text-amber-800">
+                      Tidak ada sesi praktik tersedia pada tanggal {formatDate(selectedDate)}.
+                      Silakan pilih tanggal lain yang tersedia.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {sessionsForSelectedDate.map((session) => {
+                        const bookable = isSessionBookable(session)
+                        const active = selectedSession?.id === session.id
+                        return (
+                          <button
+                            key={session.id}
+                            type="button"
+                            disabled={!bookable}
+                            onClick={() => setSelectedSessionId(session.id)}
+                            className={`rounded-2xl border p-4 text-left transition-all ${
+                              !bookable
+                                ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60'
+                                : active
+                                  ? 'border-2 border-[#0B2C5A] bg-[#F2F6FF]'
+                                  : 'border-transparent bg-[#F4F7FC] hover:bg-[#EEF3FF]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-extrabold text-[#0F3567]">
+                                {session.label}
+                              </span>
+                              <Badge variant={bookable ? 'softBlue' : 'red'}>
+                                {bookable ? `Sisa ${session.remaining}` : session.status || 'Penuh'}
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-xs font-semibold text-slate-500">
+                              {session.time}
+                            </p>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
@@ -591,16 +772,33 @@ export function PatientReservationPage() {
               </div>
 
               <div className="mt-4 rounded-2xl bg-[#F2F6FF] p-4 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#1D5FAD]">
-                  Estimasi Nomor Antrean Anda
-                </p>
-                <p className="mt-1 text-4xl font-extrabold tracking-tight text-[#0B2C5A]">
-                  {estimatedQueue}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  {selectedClinic?.waitingCount ?? 3} pasien sedang dalam antrean aktif sebelum sesi
-                  ini
-                </p>
+                {USE_MOCK ? (
+                  <>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#1D5FAD]">
+                      Estimasi Nomor Antrean Anda
+                    </p>
+                    <p className="mt-1 text-4xl font-extrabold tracking-tight text-[#0B2C5A]">
+                      {estimatedQueue}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {selectedClinic?.waitingCount ?? 3} pasien sedang dalam antrean aktif sebelum
+                      sesi ini
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#1D5FAD]">
+                      Nomor Antrean Resmi
+                    </p>
+                    <p className="mt-1.5 text-sm font-extrabold text-[#0B2C5A]">
+                      Ditetapkan Setelah Konfirmasi
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Nomor antrean resmi akan diterbitkan otomatis setelah reservasi berhasil
+                      dikonfirmasi.
+                    </p>
+                  </>
+                )}
               </div>
 
               <div className="mt-4 space-y-2.5 text-xs">
@@ -681,7 +879,7 @@ export function PatientReservationPage() {
             </div>
 
             <a
-              href="https://wa.me/6281123456789"
+              href="https://wa.me/628132018560"
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-between gap-3 rounded-2xl bg-[#EEF3FF] p-4 text-xs transition-colors hover:bg-[#DCE8FF]"

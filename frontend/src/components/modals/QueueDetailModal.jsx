@@ -9,6 +9,7 @@ export function QueueDetailModal({
   item,
   onUpdateStatus,
   updating = false,
+  canOperate = true,
 }) {
   if (!item) return null
 
@@ -24,26 +25,36 @@ export function QueueDetailModal({
           <Button variant="softBlue" onClick={onClose} disabled={updating}>
             Tutup
           </Button>
-          <Button
-            variant="softYellow"
-            icon={SkipForward}
-            loading={updating}
-            onClick={() => onUpdateStatus(item.id, 'Dilewati')}
-          >
-            Lewati Antrean
-          </Button>
-          <Button
-            variant="primary"
-            icon={Volume2}
-            loading={updating}
-            onClick={() => onUpdateStatus(item.id, 'Sedang Dipanggil')}
-          >
-            Panggil Sekarang
-          </Button>
+          {canOperate && (
+            <>
+              <Button
+                variant="softYellow"
+                icon={SkipForward}
+                loading={updating}
+                onClick={() => onUpdateStatus(item.id, 'Dilewati')}
+              >
+                Lewati Antrean
+              </Button>
+              <Button
+                variant="primary"
+                icon={Volume2}
+                loading={updating}
+                onClick={() => onUpdateStatus(item.id, 'Sedang Dipanggil')}
+              >
+                Panggil Sekarang
+              </Button>
+            </>
+          )}
         </>
       }
     >
       <div className="space-y-4">
+        {!canOperate && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
+            Reservasi ini dijadwalkan untuk tanggal mendatang. Aksi pemanggilan dan pemeriksaan
+            hanya tersedia pada tanggal kunjungan.
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-[#F2F6FF] p-4">
           <div className="flex min-w-24 flex-col items-center justify-center rounded-xl bg-[#0F3567] px-4 py-2.5 text-center text-white shadow-xs">
             <span className="text-[10px] font-bold uppercase tracking-wider text-blue-200">

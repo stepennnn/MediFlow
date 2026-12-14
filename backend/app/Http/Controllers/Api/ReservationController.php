@@ -288,6 +288,17 @@ class ReservationController extends Controller
                 );
             }
 
+            if (
+                in_array($nextStatus, ['checked_in', 'completed'], true)
+                && $lockedReservation->appointment_date
+                && $lockedReservation->appointment_date->gt(today())
+            ) {
+                return $this->errorResponse(
+                    'Reservasi untuk tanggal mendatang belum dapat di-check-in atau diselesaikan sebelum tanggal kunjungannya.',
+                    409
+                );
+            }
+
             if (! $wasCancelled && $willBeCancelled) {
                 $schedule->filled = max(0, (int) $schedule->filled - 1);
                 $schedule->status = $this->resolveScheduleStatus($schedule);
@@ -307,6 +318,9 @@ class ReservationController extends Controller
             }
 
             $lockedReservation->status = $nextStatus;
+            if ($nextStatus === 'completed') {
+                $lockedReservation->queue_status = 'completed';
+            }
             $lockedReservation->save();
             $lockedReservation->load(['clinic', 'doctor', 'user', 'schedule']);
 

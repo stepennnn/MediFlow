@@ -94,7 +94,7 @@ function extractErrorMessage(status, errorPayload) {
 }
 
 async function sendRequest(endpoint, options, tokenKey) {
-  const token = localStorage.getItem(tokenKey) || sessionStorage.getItem(tokenKey)
+  const token = tokenKey ? localStorage.getItem(tokenKey) || sessionStorage.getItem(tokenKey) : null
   const headers = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -126,6 +126,10 @@ async function sendRequest(endpoint, options, tokenKey) {
 
   if (response.status === 204) return null
   return response.json()
+}
+
+export function publicHttpRequest(endpoint, options = {}) {
+  return sendRequest(endpoint, options, null)
 }
 
 export function httpRequest(endpoint, options = {}) {
