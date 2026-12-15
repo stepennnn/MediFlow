@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Ticket,
 } from 'lucide-react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Badge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
 import { ErrorBanner } from '../components/common/ErrorBanner'
@@ -329,6 +329,19 @@ export function PatientReservationPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (!patient) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{
+          returnUrl: `${location.pathname}${location.search}`,
+          authNotice: 'Silakan masuk terlebih dahulu untuk melanjutkan ke halaman yang Anda pilih.',
+        }}
+      />
+    )
   }
 
   if (loading) {
