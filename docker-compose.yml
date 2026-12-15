@@ -1,0 +1,64 @@
+﻿services:
+  db:
+    image: mysql:8.0
+    container_name: mediflow-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: mediflow_local
+      MYSQL_ROOT_PASSWORD: secret
+      TZ: Asia/Jakarta
+    ports:
+      - "3307:3306"
+    volumes:
+      - mediflow_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-psecret"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mediflow-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: MediFlow
+      APP_ENV: production
+      APP_KEY: base64:qK7+8z9X2vL4mN1pQ6rS8tU0wY3zA5bC7dE9fG1hI3j=
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8000
+      APP_TIMEZONE: Asia/Jakarta
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: mediflow_local
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "php artisan migrate --force &&
+             php artisan db:seed --force &&
+             php artisan serve --host=0.0.0.0 --port=8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api
+        VITE_USE_MOCK: "false"
+    container_name: mediflow-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  mediflow_db_data:
