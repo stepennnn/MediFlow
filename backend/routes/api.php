@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Staff\DoctorController;
 use App\Http\Controllers\Api\Staff\ScheduleController;
 use App\Http\Controllers\Api\StaffAuthController;
 use App\Http\Controllers\Api\StaffDashboardController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -32,6 +33,9 @@ Route::post('/patient/login', [PatientAuthController::class, 'login'])
     ->middleware('throttle:10,1');
 Route::post('/staff/login', [StaffAuthController::class, 'login'])
     ->middleware('throttle:10,1');
+
+Route::get('/user', fn (Request $request) => $request->user())
+    ->middleware('auth:sanctum');
 
 Route::prefix('public')->group(function () {
     Route::get('/clinics', [PublicController::class, 'clinics']);

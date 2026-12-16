@@ -136,6 +136,8 @@ class AuthAndSecurityApiTest extends TestCase
             ->assertStatus(401)
             ->assertJsonPath('success', false);
 
+        $this->getJson('/api/user')->assertUnauthorized();
+
         $this->getJson('/api/staff/doctors')
             ->assertStatus(401)
             ->assertJsonPath('success', false);
@@ -143,6 +145,18 @@ class AuthAndSecurityApiTest extends TestCase
         $this->getJson('/api/patient/profile')
             ->assertStatus(401)
             ->assertJsonPath('success', false);
+    }
+
+    public function test_authenticated_user_endpoint_returns_the_current_user_without_password(): void
+    {
+        $token = $this->patient->createToken('user-endpoint-token')->plainTextToken;
+
+        $this->withToken($token)
+            ->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonPath('id', $this->patient->id)
+            ->assertJsonPath('email', $this->patient->email)
+            ->assertJsonMissingPath('password');
     }
 
     public function test_role_isolation_blocks_cross_role_access_with_403(): void
