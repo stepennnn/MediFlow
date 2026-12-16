@@ -24,7 +24,7 @@ services:
   backend:
     build:
       context: ./backend
-      dockerfile: dockerfile
+      dockerfile: Dockerfile
     restart: unless-stopped
     environment:
       APP_NAME: MediFlow
@@ -61,7 +61,7 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: dockerfile
+      dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: /api
         VITE_USE_MOCK: "false"
