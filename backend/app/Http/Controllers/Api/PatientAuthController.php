@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class PatientAuthController extends Controller
@@ -93,10 +94,20 @@ class PatientAuthController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => [
+                'sometimes',
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($patient->id),
+            ],
             'phone' => ['sometimes', 'required', 'string', 'max:20'],
             'birth_date' => ['sometimes', 'required', 'date', 'before:today'],
             'gender' => ['sometimes', 'required', 'string', 'max:30'],
             'address' => ['sometimes', 'required', 'string', 'max:1000'],
+        ], [
+            'email.email' => 'Format alamat email tidak valid.',
+            'email.unique' => 'Alamat email sudah digunakan oleh akun lain.',
         ]);
 
         $patient->update($validated);

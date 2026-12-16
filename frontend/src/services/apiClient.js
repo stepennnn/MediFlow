@@ -10,8 +10,12 @@ import {
   WEEKLY_VISITS,
 } from '../data/mockData'
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api'
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+const RAW_API_BASE_URL = String(import.meta.env.VITE_API_BASE_URL || '').trim()
+const RAW_USE_MOCK = String(import.meta.env.VITE_USE_MOCK || '').trim().toLowerCase()
+
+export const USE_MOCK = RAW_USE_MOCK === 'true'
+export const API_BASE_URL = (RAW_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/+$/, '')
+export const IS_API_BASE_CONFIGURED = Boolean(RAW_API_BASE_URL)
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
 
@@ -110,7 +114,7 @@ async function sendRequest(endpoint, options, tokenKey) {
     })
   } catch {
     const networkError = new Error(
-      'Tidak dapat terhubung ke server backend. Pastikan server Laravel sedang berjalan.'
+      `Tidak dapat terhubung ke server backend (${API_BASE_URL}). Pastikan server Laravel aktif dan VITE_API_BASE_URL sudah dikonfigurasi dengan benar.`
     )
     networkError.isNetworkError = true
     throw networkError

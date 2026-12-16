@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Ticket,
 } from 'lucide-react'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Badge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
 import { ErrorBanner } from '../components/common/ErrorBanner'
@@ -329,19 +329,6 @@ export function PatientReservationPage() {
     } finally {
       setSubmitting(false)
     }
-  }
-
-  if (!patient) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{
-          returnUrl: `${location.pathname}${location.search}`,
-          authNotice: 'Silakan masuk terlebih dahulu untuk melanjutkan ke halaman yang Anda pilih.',
-        }}
-      />
-    )
   }
 
   if (loading) {
@@ -737,10 +724,21 @@ export function PatientReservationPage() {
                     </label>
                     <input
                       type="text"
-                      value={patientPhone}
+                      value={USE_MOCK ? patientPhone : patientPhone || '-'}
+                      readOnly={!USE_MOCK}
+                      disabled={!USE_MOCK}
                       onChange={(e) => setPatientPhone(e.target.value)}
-                      className="w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      className={
+                        USE_MOCK
+                          ? 'w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none'
+                          : 'w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-500'
+                      }
                     />
+                    {!USE_MOCK && (
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Mengikuti nomor telepon pada profil akun pasien (ubah melalui halaman Profil).
+                      </p>
+                    )}
                   </div>
                   <div className="sm:col-span-2">
                     <label className="mb-1.5 block text-xs font-bold text-[#0F3567]">
@@ -748,11 +746,27 @@ export function PatientReservationPage() {
                     </label>
                     <textarea
                       rows={3}
-                      value={complaint}
+                      value={USE_MOCK ? complaint : ''}
+                      readOnly={!USE_MOCK}
+                      disabled={!USE_MOCK}
                       onChange={(e) => setComplaint(e.target.value)}
-                      placeholder="Contoh: Kontrol tekanan darah rutin atau demam sejak 2 hari lalu..."
-                      className="w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none"
+                      placeholder={
+                        USE_MOCK
+                          ? 'Contoh: Kontrol tekanan darah rutin atau demam sejak 2 hari lalu...'
+                          : 'Catatan keluhan belum disimpan oleh sistem backend pada versi ini.'
+                      }
+                      className={
+                        USE_MOCK
+                          ? 'w-full rounded-xl border border-transparent bg-[#F4F7FC] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0F3567] focus:bg-white focus:outline-none'
+                          : 'w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-500 placeholder:text-slate-400'
+                      }
                     />
+                    {!USE_MOCK && (
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Belum didukung penyimpanan keluhan pada reservasi API; sampaikan keluhan saat
+                        konsultasi dengan dokter.
+                      </p>
+                    )}
                   </div>
                 </div>
 

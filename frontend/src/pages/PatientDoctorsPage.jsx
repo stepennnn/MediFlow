@@ -33,31 +33,40 @@ export function PatientDoctorsPage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([patientPortalService.getDoctors(), patientPortalService.getClinics()])
-      .then(([doctorData, clinicData]) => {
-        if (!active) return
-        setDoctors(doctorData)
-        setClinics(clinicData)
-        if (initialPoliParam) {
-          const matched = clinicData.find(
-            (c) =>
-              String(c.id) === String(initialPoliParam) ||
-              String(c.code || '').toUpperCase() === String(initialPoliParam).toUpperCase()
-          )
-          if (matched && FILTER_CHIPS.includes(matched.name)) {
-            setSelectedChip(matched.name)
+
+    const fetchDirectory = (isInitial = false) => {
+      Promise.all([patientPortalService.getDoctors(), patientPortalService.getClinics()])
+        .then(([doctorData, clinicData]) => {
+          if (!active) return
+          setDoctors(doctorData)
+          setClinics(clinicData)
+          setError('')
+          if (isInitial && initialPoliParam) {
+            const matched = clinicData.find(
+              (c) =>
+                String(c.id) === String(initialPoliParam) ||
+                String(c.code || '').toUpperCase() === String(initialPoliParam).toUpperCase()
+            )
+            if (matched && FILTER_CHIPS.includes(matched.name)) {
+              setSelectedChip(matched.name)
+            }
           }
-        }
-      })
-      .catch((err) => {
-        if (!active) return
-        setError(err.message || 'Gagal memuat direktori dokter.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
+        })
+        .catch((err) => {
+          if (!active) return
+          setError(err.message || 'Gagal memuat direktori dokter.')
+        })
+        .finally(() => {
+          if (active && isInitial) setLoading(false)
+        })
+    }
+
+    fetchDirectory(true)
+    const intervalId = setInterval(() => fetchDirectory(false), 30000)
+
     return () => {
       active = false
+      clearInterval(intervalId)
     }
   }, [initialPoliParam])
 

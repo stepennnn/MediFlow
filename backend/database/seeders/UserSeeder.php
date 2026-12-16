@@ -9,6 +9,13 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        $seedDemoAllowed = app()->environment(['local', 'testing', 'staging', 'demo'])
+            || filter_var(env('SEED_DEMO_ACCOUNTS', false), FILTER_VALIDATE_BOOLEAN);
+
+        if (! $seedDemoAllowed) {
+            return;
+        }
+
         $users = [
             [
                 'name' => 'Rina Kusuma, A.Md.Kes',

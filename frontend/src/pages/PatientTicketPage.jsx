@@ -10,7 +10,6 @@ import {
   History,
   IdCard,
   Info,
-  QrCode,
   Ticket,
   UserRound,
 } from 'lucide-react'
@@ -30,8 +29,8 @@ const CHECKIN_GUIDES = [
   },
   {
     step: '2',
-    title: 'Pindai QR Code di Kiosk',
-    desc: 'Arahkan QR Code tiket ke pemindai anjungan mandiri di lobi utama.',
+    title: 'Tunjukkan Kode Verifikasi di Loket',
+    desc: 'Tunjukkan kode verifikasi loket pada tiket digital Anda kepada petugas pendaftaran di lobi utama.',
   },
   {
     step: '3',
@@ -199,10 +198,15 @@ export function PatientTicketPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col items-center rounded-2xl bg-white p-3.5 text-[#0B2C5A] shadow-sm">
-                  <QrCode className="h-24 w-24 text-[#0B2C5A]" />
-                  <span className="mt-1.5 text-[10px] font-bold text-slate-500">
-                    Scan di Loket Mandiri
+                <div className="flex min-w-36 flex-col items-center justify-center rounded-2xl border border-blue-100 bg-white px-4 py-3.5 text-center text-[#0B2C5A] shadow-sm">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Kode Verifikasi Loket
+                  </span>
+                  <span className="mt-1.5 font-mono text-base font-extrabold tracking-wide text-[#0B2C5A]">
+                    {ticket.bookingCode}
+                  </span>
+                  <span className="mt-1 rounded-full bg-[#EEF3FF] px-2.5 py-0.5 text-[10px] font-bold text-[#1D5FAD]">
+                    Tunjukkan ke Petugas
                   </span>
                 </div>
               </div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Models\Doctor;
 use App\Models\Schedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -112,6 +113,22 @@ class UpdateScheduleRequest extends FormRequest
                 }
 
                 $doctorId = $this->has('doctor_id') ? $this->integer('doctor_id') : $schedule->doctor_id;
+                $clinicId = $this->has('clinic_id') ? $this->integer('clinic_id') : $schedule->clinic_id;
+                $isChangingOwner = ($this->has('doctor_id') && $doctorId !== (int) $schedule->doctor_id)
+                    || ($this->has('clinic_id') && $clinicId !== (int) $schedule->clinic_id);
+
+                if (! ($isChangingOwner && $schedule->reservations()->exists())) {
+                    $doctor = Doctor::find($doctorId);
+                    if ($doctor && (int) $doctor->clinic_id !== (int) $clinicId) {
+                        $validator->errors()->add(
+                            'clinic_id',
+                            'Dokter yang dipilih tidak terdaftar pada poliklinik tersebut.'
+                        );
+
+                        return;
+                    }
+                }
+
                 $date = $this->has('date')
                     ? (string) $this->input('date')
                     : $schedule->date->format('Y-m-d');
