@@ -272,7 +272,7 @@ function PatientDetailModalContent({ onClose, patient, onSave, saving }) {
                 Total Kunjungan
               </p>
               <p className="mt-1 text-sm font-semibold text-[#0F3567]">
-                {patient.totalVisits} Kunjungan
+                {patient.totalVisits != null ? `${patient.totalVisits} Kunjungan` : 'Belum tersedia'}
               </p>
             </div>
           </div>

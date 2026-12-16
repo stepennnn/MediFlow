@@ -363,6 +363,7 @@ export const patientPortalService = {
         method: 'PUT',
         body: JSON.stringify({
           name: String(payload.name || '').trim(),
+          email: String(payload.email || '').trim(),
           phone: String(payload.phone || '').trim(),
           birth_date: payload.birthDate ?? payload.birth_date,
           gender: payload.gender,

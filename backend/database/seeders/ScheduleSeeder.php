@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\Schedule;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class ScheduleSeeder extends Seeder
@@ -14,11 +15,14 @@ class ScheduleSeeder extends Seeder
         $doctors = Doctor::all()->keyBy('doctor_code');
         $clinics = Clinic::all()->keyBy('clinic_code');
 
+        $today = Carbon::now('Asia/Jakarta')->toDateString();
+        $tomorrow = Carbon::now('Asia/Jakarta')->addDay()->toDateString();
+
         $schedules = [
             [
                 'doctor_code' => 'PDOK-01',
                 'clinic_code' => 'POLI-PD',
-                'date' => '2026-12-14',
+                'date' => $today,
                 'session_name' => 'Sesi Pagi',
                 'start_time' => '09:00:00',
                 'end_time' => '12:00:00',
@@ -30,7 +34,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-01',
                 'clinic_code' => 'POLI-PD',
-                'date' => '2026-12-14',
+                'date' => $today,
                 'session_name' => 'Sesi Sore',
                 'start_time' => '16:00:00',
                 'end_time' => '19:00:00',
@@ -42,7 +46,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-02',
                 'clinic_code' => 'POLI-UMUM',
-                'date' => '2026-12-14',
+                'date' => $today,
                 'session_name' => 'Sesi Pagi',
                 'start_time' => '08:00:00',
                 'end_time' => '11:30:00',
@@ -54,7 +58,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-02',
                 'clinic_code' => 'POLI-UMUM',
-                'date' => '2026-12-14',
+                'date' => $today,
                 'session_name' => 'Sesi Siang',
                 'start_time' => '12:30:00',
                 'end_time' => '15:30:00',
@@ -66,7 +70,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-03',
                 'clinic_code' => 'POLI-ANAK',
-                'date' => '2026-12-14',
+                'date' => $today,
                 'session_name' => 'Sesi Pagi',
                 'start_time' => '08:30:00',
                 'end_time' => '11:30:00',
@@ -78,7 +82,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-04',
                 'clinic_code' => 'POLI-GIGI',
-                'date' => '2026-12-14',
+                'date' => $today,
                 'session_name' => 'Sesi Pagi',
                 'start_time' => '09:00:00',
                 'end_time' => '12:00:00',
@@ -90,7 +94,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-05',
                 'clinic_code' => 'POLI-JANTUNG',
-                'date' => '2026-12-15',
+                'date' => $tomorrow,
                 'session_name' => 'Sesi Pagi',
                 'start_time' => '10:00:00',
                 'end_time' => '13:00:00',
@@ -102,7 +106,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-06',
                 'clinic_code' => 'POLI-KANDUNGAN',
-                'date' => '2026-12-15',
+                'date' => $tomorrow,
                 'session_name' => 'Sesi Pagi',
                 'start_time' => '10:00:00',
                 'end_time' => '13:00:00',
@@ -114,7 +118,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-07',
                 'clinic_code' => 'POLI-PD',
-                'date' => '2026-12-15',
+                'date' => $tomorrow,
                 'session_name' => 'Sesi Siang',
                 'start_time' => '14:00:00',
                 'end_time' => '17:00:00',
@@ -126,7 +130,7 @@ class ScheduleSeeder extends Seeder
             [
                 'doctor_code' => 'PDOK-08',
                 'clinic_code' => 'POLI-UMUM',
-                'date' => '2026-12-15',
+                'date' => $tomorrow,
                 'session_name' => 'Sesi Sore',
                 'start_time' => '14:00:00',
                 'end_time' => '18:00:00',

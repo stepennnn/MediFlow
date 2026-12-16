@@ -39,16 +39,21 @@ class ReportController extends Controller
             ->get();
 
         $isCanceled = static fn (Reservation $item): bool => in_array(strtolower((string) $item->status), ['cancelled', 'canceled'], true)
-            || in_array(strtolower((string) $item->queue_status), ['cancelled', 'canceled', 'skipped'], true);
+            || in_array(strtolower((string) $item->queue_status), ['cancelled', 'canceled'], true);
+
+        $isSkipped = static fn (Reservation $item): bool => ! $isCanceled($item)
+            && strtolower((string) $item->queue_status) === 'skipped';
 
         $isCompleted = static fn (Reservation $item): bool => ! $isCanceled($item)
+            && ! $isSkipped($item)
             && (strtolower((string) $item->status) === 'completed'
                 || strtolower((string) $item->queue_status) === 'completed');
 
         $total = $reservations->count();
         $canceled = $reservations->filter($isCanceled)->count();
+        $skipped = $reservations->filter($isSkipped)->count();
         $completed = $reservations->filter($isCompleted)->count();
-        $active = max(0, $total - $completed - $canceled);
+        $active = max(0, $total - $completed - $canceled - $skipped);
 
         $attendanceRate = $total > 0 ? round(($completed / $total) * 100, 1) : 0;
         $cancellationRate = $total > 0 ? round(($canceled / $total) * 100, 1) : 0;
@@ -90,10 +95,11 @@ class ReportController extends Controller
 
         $clinicQueueStats = $reservations
             ->groupBy(fn (Reservation $item) => $item->clinic?->name ?? 'Tidak diketahui')
-            ->map(function ($items, string $clinicName) use ($schedules, $isCompleted, $isCanceled) {
+            ->map(function ($items, string $clinicName) use ($schedules, $isCompleted, $isCanceled, $isSkipped) {
                 $totalClinic = $items->count();
                 $completedClinic = $items->filter($isCompleted)->count();
-                $skippedOrCanceled = $items->filter($isCanceled)->count();
+                $canceledClinic = $items->filter($isCanceled)->count();
+                $skippedClinic = $items->filter($isSkipped)->count();
 
                 $clinicSchedules = $schedules->filter(fn (Schedule $s) => $s->clinic?->name === $clinicName);
                 $sumQuota = (int) $clinicSchedules->sum('quota');
@@ -104,7 +110,9 @@ class ReportController extends Controller
                     'clinic' => $clinicName,
                     'total' => $totalClinic,
                     'completed' => $completedClinic,
-                    'skipped_or_canceled' => $skippedOrCanceled,
+                    'canceled' => $canceledClinic,
+                    'skipped' => $skippedClinic,
+                    'skipped_or_canceled' => $canceledClinic + $skippedClinic,
                     'avg_wait' => '—',
                     'quota_usage' => $quotaUsage,
                 ];
@@ -114,7 +122,7 @@ class ReportController extends Controller
         $totalValidVisits = max(0, $total - $canceled);
         $topClinics = $clinicQueueStats
             ->map(function (array $item) use ($totalValidVisits) {
-                $validVisits = max(0, $item['total'] - $item['skipped_or_canceled']);
+                $validVisits = max(0, $item['total'] - $item['canceled']);
 
                 return [
                     'name' => $item['clinic'],
@@ -132,6 +140,7 @@ class ReportController extends Controller
                 'completed_reservations' => $completed,
                 'active_reservations' => $active,
                 'canceled_reservations' => $canceled,
+                'skipped_reservations' => $skipped,
                 'attendance_rate' => $attendanceRate,
                 'cancellation_rate' => $cancellationRate,
                 'avg_wait_minutes' => '—',

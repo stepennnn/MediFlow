@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Models\Doctor;
 use App\Models\Schedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -113,6 +114,17 @@ class StoreScheduleRequest extends FormRequest
                 }
 
                 $doctorId = $this->integer('doctor_id');
+                $clinicId = $this->integer('clinic_id');
+                $doctor = Doctor::find($doctorId);
+                if ($doctor && (int) $doctor->clinic_id !== $clinicId) {
+                    $validator->errors()->add(
+                        'clinic_id',
+                        'Dokter yang dipilih tidak terdaftar pada poliklinik tersebut.'
+                    );
+
+                    return;
+                }
+
                 $date = (string) $this->input('date');
                 $startTime = (string) $this->input('start_time');
                 $endTime = (string) $this->input('end_time');

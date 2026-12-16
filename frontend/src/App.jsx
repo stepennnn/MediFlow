@@ -1,12 +1,13 @@
 
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { LoadingState } from './components/common/LoadingState'
 import { PatientLayout } from './components/layout/PatientLayout'
 import { StaffLayout } from './components/layout/StaffLayout'
 import { AuthProvider } from './context/AuthContext'
 import { PatientAuthProvider } from './context/PatientAuthContext'
 import { useAuth } from './context/useAuth'
+import { usePatientAuth } from './context/usePatientAuth'
 
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
@@ -57,6 +58,27 @@ const SchedulesPage = lazy(() =>
   import('./pages/SchedulesPage').then((m) => ({ default: m.SchedulesPage }))
 )
 
+function ProtectedPatientRoute() {
+  const { isPatientAuthenticated } = usePatientAuth()
+  const location = useLocation()
+
+  if (!isPatientAuthenticated) {
+    const targetPath = `${location.pathname}${location.search}`
+    return (
+      <Navigate
+        to={`/login?returnUrl=${encodeURIComponent(targetPath)}`}
+        state={{
+          returnUrl: targetPath,
+          authNotice: 'Silakan masuk terlebih dahulu untuk mengakses halaman ini.',
+        }}
+        replace
+      />
+    )
+  }
+
+  return <Outlet />
+}
+
 function ProtectedStaffRoute() {
   const { isAuthenticated } = useAuth()
 
@@ -89,10 +111,12 @@ export default function App() {
                 <Route path="/register" element={<PatientRegisterPage />} />
                 <Route path="/antrean" element={<PatientQueuePage />} />
                 <Route path="/dokter" element={<PatientDoctorsPage />} />
-                <Route path="/reservasi" element={<PatientReservationPage />} />
-                <Route path="/tiket" element={<PatientTicketPage />} />
-                <Route path="/tiket/:kode" element={<PatientTicketPage />} />
-                <Route path="/profil" element={<PatientProfilePage />} />
+                <Route element={<ProtectedPatientRoute />}>
+                  <Route path="/reservasi" element={<PatientReservationPage />} />
+                  <Route path="/tiket" element={<PatientTicketPage />} />
+                  <Route path="/tiket/:kode" element={<PatientTicketPage />} />
+                  <Route path="/profil" element={<PatientProfilePage />} />
+                </Route>
               </Route>
 
               {/* Login staff */}

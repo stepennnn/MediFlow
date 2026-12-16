@@ -22,7 +22,7 @@ export function adaptPatientFromApi(apiPatient) {
     address: apiPatient.address || '',
     patientCategory: apiPatient.patient_category || '-',
     insurance: apiPatient.insurance || '-',
-    totalVisits: Number(apiPatient.total_visits ?? 0),
+    totalVisits: apiPatient.total_visits != null ? Number(apiPatient.total_visits) : null,
     allergies: apiPatient.allergies || '',
     visitHistory: Array.isArray(apiPatient.visit_history) ? apiPatient.visit_history : [],
   }

@@ -11,13 +11,14 @@ import {
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { useAuth } from '../context/useAuth'
+import { USE_MOCK } from '../services/apiClient'
 
 export function LoginPage() {
   const { isAuthenticated, login } = useAuth()
   const navigate = useNavigate()
 
-  const [identifier, setIdentifier] = useState('admin@mediflow.id')
-  const [password, setPassword] = useState('password123')
+  const [identifier, setIdentifier] = useState(USE_MOCK ? 'admin@mediflow.id' : '')
+  const [password, setPassword] = useState(USE_MOCK ? 'password123' : '')
   const [remember, setRemember] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)

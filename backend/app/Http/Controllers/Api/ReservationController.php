@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Clinic;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use Illuminate\Http\JsonResponse;
@@ -133,19 +134,22 @@ class ReservationController extends Controller
                 );
             }
 
-            $clinic = $schedule->clinic;
+            /** @var Clinic $clinic */
+            $clinic = Clinic::whereKey($schedule->clinic_id)->lockForUpdate()->firstOrFail();
             $doctor = $schedule->doctor;
             $dateString = $schedule->date->format('Y-m-d');
 
-            $lastReservation = Reservation::query()
+            $existingQueueNumbers = Reservation::query()
                 ->where('clinic_id', $clinic->id)
                 ->whereDate('appointment_date', $dateString)
-                ->orderByDesc('id')
-                ->first();
+                ->lockForUpdate()
+                ->pluck('queue_number');
 
             $lastNumber = 0;
-            if ($lastReservation && preg_match('/-(\d+)$/', $lastReservation->queue_number, $matches)) {
-                $lastNumber = (int) $matches[1];
+            foreach ($existingQueueNumbers as $existingQueueNumber) {
+                if (preg_match('/-(\d+)$/', (string) $existingQueueNumber, $matches)) {
+                    $lastNumber = max($lastNumber, (int) $matches[1]);
+                }
             }
 
             $prefix = self::QUEUE_PREFIXES[$clinic->clinic_code] ?? strtoupper(substr($clinic->clinic_code, 0, 1));
